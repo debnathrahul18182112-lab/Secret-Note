@@ -26,10 +26,10 @@ enum class ShareLinkMode(val id: String) {
 }
 
 data class LinkSettings(
-    val mode: ShareLinkMode = ShareLinkMode.APP_DEEP_LINK,
-    val githubUsername: String = "",
-    val githubRepo: String = "SecretNote",
-    val customBaseUrl: String = "",
+    val mode: ShareLinkMode = ShareLinkMode.CUSTOM_URL,
+    val githubUsername: String = "debnathrahul18182112-lab",
+    val githubRepo: String = "Secret-Note",
+    val customBaseUrl: String = DEFAULT_WEB_BASE_URL,
     val useBanglish: Boolean = true
 ) {
     /**
@@ -42,7 +42,7 @@ data class LinkSettings(
             ShareLinkMode.CUSTOM_URL -> {
                 val raw = customBaseUrl.trim().substringBefore('#')
                 when {
-                    raw.isBlank() -> SecretNoteCodec.DEFAULT_APP_BASE_URL
+                    raw.isBlank() -> DEFAULT_WEB_BASE_URL
                     raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("secretnote://") -> raw
                     else -> "https://$raw"
                 }
@@ -51,13 +51,17 @@ data class LinkSettings(
     }
 
     fun shortLabel(useBanglish: Boolean): String = when (mode) {
-        ShareLinkMode.APP_DEEP_LINK -> if (useBanglish) "App Link Ready" else "App Link Ready"
-        ShareLinkMode.SECRET_CODE -> if (useBanglish) "Secret Code" else "Secret Code"
+        ShareLinkMode.APP_DEEP_LINK -> "App Link Ready"
+        ShareLinkMode.SECRET_CODE -> "Secret Code"
         ShareLinkMode.CUSTOM_URL -> customBaseUrl
             .removePrefix("https://")
             .removePrefix("http://")
             .trimEnd('/')
-            .ifBlank { "App Link Ready" }
+            .ifBlank { "Web Link Ready" }
+    }
+
+    companion object {
+        const val DEFAULT_WEB_BASE_URL = "https://debnathrahul18182112-lab.github.io/Secret-Note/"
     }
 }
 
@@ -72,11 +76,12 @@ class LinkSettingsRepository(private val context: Context) {
     }
 
     val settingsFlow: Flow<LinkSettings> = context.secretNoteDataStore.data.map { prefs ->
+        val savedMode = prefs[Keys.LINK_MODE]
         LinkSettings(
-            mode = ShareLinkMode.fromId(prefs[Keys.LINK_MODE]),
-            githubUsername = prefs[Keys.GITHUB_USERNAME].orEmpty(),
-            githubRepo = prefs[Keys.GITHUB_REPO] ?: "SecretNote",
-            customBaseUrl = prefs[Keys.CUSTOM_BASE_URL].orEmpty(),
+            mode = if (savedMode == null) ShareLinkMode.CUSTOM_URL else ShareLinkMode.fromId(savedMode),
+            githubUsername = prefs[Keys.GITHUB_USERNAME] ?: "debnathrahul18182112-lab",
+            githubRepo = prefs[Keys.GITHUB_REPO] ?: "Secret-Note",
+            customBaseUrl = prefs[Keys.CUSTOM_BASE_URL] ?: LinkSettings.DEFAULT_WEB_BASE_URL,
             useBanglish = prefs[Keys.USE_BANGLISH] ?: true
         )
     }

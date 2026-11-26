@@ -51,10 +51,10 @@ data class SecretNoteUiState(
     val openState: OpenMessageState = OpenMessageState.Idle,
     // Persisted settings + draft inputs for Link Hub
     val settings: LinkSettings = LinkSettings(),
-    val draftMode: ShareLinkMode = ShareLinkMode.APP_DEEP_LINK,
-    val draftGithubUser: String = "",
-    val draftGithubRepo: String = "SecretNote",
-    val draftCustomUrl: String = "",
+    val draftMode: ShareLinkMode = ShareLinkMode.CUSTOM_URL,
+    val draftGithubUser: String = "debnathrahul18182112-lab",
+    val draftGithubRepo: String = "Secret-Note",
+    val draftCustomUrl: String = LinkSettings.DEFAULT_WEB_BASE_URL,
     val settingsSavedBanner: Boolean = false
 ) {
     val activeBaseUrl: String

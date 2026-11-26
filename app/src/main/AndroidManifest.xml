@@ -40,6 +40,17 @@
                 <data android:scheme="secretnote" />
             </intent-filter>
 
+            <!-- GitHub Pages Web Link Deep Link -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="debnathrahul18182112-lab.github.io"
+                    android:pathPrefix="/Secret-Note" />
+            </intent-filter>
+
             <!-- Receive shared secret links directly from WhatsApp / browsers / messaging apps -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
