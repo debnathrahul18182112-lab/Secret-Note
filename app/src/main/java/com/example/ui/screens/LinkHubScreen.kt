@@ -178,13 +178,50 @@ fun LinkHubScreen(
 
             Text(
                 text = if (useBanglish) {
-                    "Update v${com.example.BuildConfig.VERSION_NAME}: App-er vitor tomar original SecretNote Web App tab add kora hoyeche ar in-app version badge dekhabe."
+                    "Update v${com.example.BuildConfig.VERSION_NAME}: GitHub Pages auto-deploy fix kora hoyeche jate shared link 404 na dekhiye direct browser-e khule."
                 } else {
-                    "Update v${com.example.BuildConfig.VERSION_NAME}: Includes your original SecretNote Web App right inside the app plus visible version info."
+                    "Update v${com.example.BuildConfig.VERSION_NAME}: Fixed GitHub Pages auto-deployment so shared links open directly in the browser without 404."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            OutlinedButton(
+                onClick = {
+                    val targetUrl = uiState.activeBaseUrl
+                        .takeIf { it.startsWith("http://") || it.startsWith("https://") }
+                        ?: com.example.data.LinkSettings.DEFAULT_WEB_BASE_URL
+                    try {
+                        context.startActivity(
+                            android.content.Intent(
+                                android.content.Intent.ACTION_VIEW,
+                                android.net.Uri.parse(targetUrl)
+                            )
+                        )
+                    } catch (_: Exception) {
+                        // Ignore if no browser available
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("test_live_web_link_button"),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, IndigoBright.copy(alpha = 0.45f))
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Public,
+                    contentDescription = null,
+                    tint = IndigoBright,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = if (useBanglish) "Live Web Link Check Koro (Browser)" else "Open Live Web Page in Browser",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = IndigoBright
+                )
+            }
         }
 
         // Zero-Setup Ready Card

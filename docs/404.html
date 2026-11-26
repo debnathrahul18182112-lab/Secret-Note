@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SecretNote v1.2 — Share Secret Messages</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+      min-height: 100vh;
+    }
+    .glass {
+      background: rgba(30, 41, 59, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+  </style>
+</head>
+<body class="text-slate-100 flex items-center justify-center p-4">
+
+  <div class="w-full max-w-lg glass rounded-2xl shadow-2xl p-6 sm:p-8 transition-all">
+    <div class="flex items-center justify-between mb-6">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600/30 border border-indigo-400/30 flex items-center justify-center text-xl">
+          🔐
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl font-bold tracking-tight text-white">SecretNote</h1>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">v1.2</span>
+          </div>
+          <p class="text-xs text-slate-400">Encrypted Link Message Sharing</p>
+        </div>
+      </div>
+      <span class="text-xs px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+        No Server • Private
+      </span>
+    </div>
+
+    <div id="create-view" class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium text-slate-300 mb-1.5">Tomar Message Lekho</label>
+        <textarea
+          id="message-input"
+          rows="5"
+          placeholder="Ekhane Bangla, English, ba emoji diye tomar secret message lekho..."
+          class="w-full rounded-xl bg-slate-900/80 border border-slate-700/80 p-3.5 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none text-sm leading-relaxed"
+        ></textarea>
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-slate-300 mb-1.5">
+          Optional Password / PIN <span class="text-slate-500 font-normal">(Na dile direct khulbe)</span>
+        </label>
+        <input
+          id="password-input"
+          type="password"
+          placeholder="Jemon: 1234 ba secret"
+          class="w-full rounded-xl bg-slate-900/80 border border-slate-700/80 px-3.5 py-2.5 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+        />
+      </div>
+
+      <button
+        onclick="generateLink()"
+        class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-indigo-600/25 transition-all cursor-pointer"
+      >
+        🔗 Generate Shareable Link
+      </button>
+
+      <div id="result-box" class="hidden pt-3 border-t border-slate-700/60 space-y-3">
+        <p class="text-xs font-medium text-emerald-400">✅ Link Ready! Ei link-ta friend-ke pathao:</p>
+        <div class="flex gap-2">
+          <input
+            id="share-url"
+            type="text"
+            readonly
+            class="w-full rounded-xl bg-slate-950/90 border border-slate-700 px-3 py-2 text-xs text-slate-300 focus:outline-none"
+          />
+          <button
+            onclick="copyLink()"
+            id="copy-btn"
+            class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-medium text-white whitespace-nowrap transition cursor-pointer"
+          >
+            Copy
+          </button>
+        </div>
+
+        <button
+          onclick="shareWhatsApp()"
+          class="w-full py-2.5 px-4 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 text-white font-medium text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+        >
+          <span>💬 Share directly on WhatsApp</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="locked-view" class="hidden space-y-4">
+      <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-center space-y-1">
+        <div class="text-2xl">🔒</div>
+        <h2 class="text-base font-semibold text-amber-300">Ei Message-ta Password Protected</h2>
+        <p class="text-xs text-slate-400">Message-ta dekhar jonno sothik password dao</p>
+      </div>
+
+      <input
+        id="unlock-password"
+        type="password"
+        placeholder="Password likho..."
+        class="w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3.5 py-2.5 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+      />
+      <p id="unlock-error" class="hidden text-xs text-rose-400">❌ Bhul password! Abar try koro.</p>
+
+      <button
+        onclick="unlockMessage()"
+        class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition cursor-pointer"
+      >
+        🔓 Unlock Message
+      </button>
+    </div>
+
+    <div id="read-view" class="hidden space-y-5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-medium uppercase tracking-wider text-indigo-400">📩 Secret Message</span>
+        <button
+          onclick="copyMessageText()"
+          id="copy-msg-btn"
+          class="text-xs text-slate-400 hover:text-white transition cursor-pointer"
+        >
+          Copy Text
+        </button>
+      </div>
+
+      <div
+        id="decoded-message"
+        class="p-4 rounded-xl bg-slate-900/90 border border-slate-700/80 text-slate-100 text-sm leading-relaxed whitespace-pre-wrap break-words min-h-[110px]"
+      ></div>
+
+      <button
+        onclick="resetToCreate()"
+        class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium text-sm transition cursor-pointer"
+      >
+        ✍️ Write a New Message
+      </button>
+    </div>
+
+    <div class="mt-5 pt-3 border-t border-slate-700/50 flex items-center justify-between text-[11px] text-slate-400">
+      <span>Created by <strong class="text-slate-200">Rahul Debnath</strong></span>
+      <span>Version 1.2</span>
+    </div>
+  </div>
+
+  <script>
+    let currentPayload = null;
+
+    function encodeData(obj) {
+      const json = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(json);
+      let binString = "";
+      bytes.forEach((b) => { binString += String.fromCharCode(b); });
+      return btoa(binString).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeData(base64Url) {
+      let base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+      while (base64.length % 4) base64 += '=';
+      const binString = atob(base64);
+      const bytes = Uint8Array.from(binString, (c) => c.charCodeAt(0));
+      const json = new TextDecoder().decode(bytes);
+      return JSON.parse(json);
+    }
+
+    function xorCipher(text, pass) {
+      if (!pass) return text;
+      let result = '';
+      for (let i = 0; i < text.length; i++) {
+        result += String.fromCharCode(text.charCodeAt(i) ^ pass.charCodeAt(i % pass.length));
+      }
+      return result;
+    }
+
+    function generateLink() {
+      const msg = document.getElementById('message-input').value.trim();
+      const pass = document.getElementById('password-input').value;
+
+      if (!msg) {
+        alert('Age ekta message lekho!');
+        return;
+      }
+
+      const payload = {
+        m: pass ? xorCipher(msg, pass) : msg,
+        p: pass ? true : false,
+        v: pass ? xorCipher('VALID_CHECK', pass) : ''
+      };
+
+      const encoded = encodeData(payload);
+      const baseUrl = window.location.href.split('#')[0];
+      const finalUrl = `${baseUrl}#${encoded}`;
+
+      document.getElementById('share-url').value = finalUrl;
+      document.getElementById('result-box').classList.remove('hidden');
+    }
+
+    function copyLink() {
+      const urlInput = document.getElementById('share-url');
+      urlInput.select();
+      navigator.clipboard.writeText(urlInput.value);
+      const btn = document.getElementById('copy-btn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+    }
+
+    function shareWhatsApp() {
+      const url = document.getElementById('share-url').value;
+      const text = encodeURIComponent(`Tomar jonno ekta secret message pathiyechi 👇\n${url}`);
+      window.open(`https://wa.me/?text=${text}`, '_blank');
+    }
+
+    function unlockMessage() {
+      const pass = document.getElementById('unlock-password').value;
+      if (!currentPayload) return;
+
+      const check = xorCipher(currentPayload.v, pass);
+      if (check === 'VALID_CHECK') {
+        const originalMsg = xorCipher(currentPayload.m, pass);
+        showReadView(originalMsg);
+      } else {
+        document.getElementById('unlock-error').classList.remove('hidden');
+      }
+    }
+
+    function showReadView(text) {
+      document.getElementById('create-view').classList.add('hidden');
+      document.getElementById('locked-view').classList.add('hidden');
+      document.getElementById('read-view').classList.remove('hidden');
+      document.getElementById('decoded-message').textContent = text;
+    }
+
+    function copyMessageText() {
+      const text = document.getElementById('decoded-message').textContent;
+      navigator.clipboard.writeText(text);
+      const btn = document.getElementById('copy-msg-btn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy Text'; }, 2000);
+    }
+
+    function resetToCreate() {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+      document.getElementById('read-view').classList.add('hidden');
+      document.getElementById('locked-view').classList.add('hidden');
+      document.getElementById('create-view').classList.remove('hidden');
+      document.getElementById('message-input').value = '';
+      document.getElementById('password-input').value = '';
+      document.getElementById('result-box').classList.add('hidden');
+    }
+
+    function checkHashOnLoad() {
+      const hash = window.location.hash.slice(1);
+      if (!hash) return;
+
+      try {
+        const data = decodeData(hash);
+        if (data && typeof data.m === 'string') {
+          currentPayload = data;
+          document.getElementById('create-view').classList.add('hidden');
+          if (data.p) {
+            document.getElementById('locked-view').classList.remove('hidden');
+          } else {
+            showReadView(data.m);
+          }
+        }
+      } catch (e) {
+        console.error('Invalid link payload');
+      }
+    }
+
+    window.addEventListener('hashchange', checkHashOnLoad);
+    checkHashOnLoad();
+  </script>
+</body>
+</html>
