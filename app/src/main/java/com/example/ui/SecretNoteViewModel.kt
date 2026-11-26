@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 enum class SecretNoteTab {
     CREATE,
     OPEN,
+    WEB_APP,
     LINK_HUB
 }
 

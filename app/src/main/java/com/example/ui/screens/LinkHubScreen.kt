@@ -111,6 +111,57 @@ fun LinkHubScreen(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // App Version & What's New Card
+        GlassCard(borderColor = IndigoBright.copy(alpha = 0.45f)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.version_label,
+                            com.example.BuildConfig.VERSION_NAME,
+                            com.example.BuildConfig.VERSION_CODE
+                        ),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMono),
+                        color = EmeraldAccent,
+                        modifier = Modifier.testTag("settings_version_text")
+                    )
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = EmeraldContainer,
+                    border = BorderStroke(1.dp, EmeraldAccent.copy(alpha = 0.45f))
+                ) {
+                    Text(
+                        text = "v${com.example.BuildConfig.VERSION_NAME}",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = EmeraldAccent,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = if (useBanglish) {
+                    "Update v${com.example.BuildConfig.VERSION_NAME}: App-er vitor tomar original SecretNote Web App tab add kora hoyeche ar in-app version badge dekhabe."
+                } else {
+                    "Update v${com.example.BuildConfig.VERSION_NAME}: Includes your original SecretNote Web App right inside the app plus visible version info."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
         // Zero-Setup Ready Card
         GlassCard(borderColor = EmeraldAccent.copy(alpha = 0.4f)) {
             Row(

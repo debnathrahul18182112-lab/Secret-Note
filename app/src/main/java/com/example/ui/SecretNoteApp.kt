@@ -22,11 +22,13 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Create
-import androidx.compose.material.icons.outlined.Hub
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.rounded.Create
-import androidx.compose.material.icons.rounded.Hub
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -53,6 +55,7 @@ import com.example.ui.components.SecretNoteTopHeader
 import com.example.ui.screens.CreateNoteScreen
 import com.example.ui.screens.LinkHubScreen
 import com.example.ui.screens.OpenNoteScreen
+import com.example.ui.screens.WebAppScreen
 import com.example.ui.theme.GlassSurfaceHigh
 import com.example.ui.theme.IndigoBright
 import com.example.ui.theme.IndigoContainer
@@ -82,10 +85,17 @@ private val Destinations = listOf(
         testTag = "nav_tab_open"
     ),
     NavDestination(
+        tab = SecretNoteTab.WEB_APP,
+        labelRes = R.string.nav_web_app,
+        selectedIcon = Icons.Rounded.Language,
+        unselectedIcon = Icons.Outlined.Language,
+        testTag = "nav_tab_web_app"
+    ),
+    NavDestination(
         tab = SecretNoteTab.LINK_HUB,
         labelRes = R.string.nav_sync,
-        selectedIcon = Icons.Rounded.Hub,
-        unselectedIcon = Icons.Outlined.Hub,
+        selectedIcon = Icons.Rounded.Tune,
+        unselectedIcon = Icons.Outlined.Tune,
         testTag = "nav_tab_link_hub"
     )
 )
@@ -263,6 +273,11 @@ private fun SecretNoteMainContent(
                     onAttemptUnlock = viewModel::attemptUnlock,
                     onResetOpen = viewModel::resetOpenView,
                     onWriteNewMessage = viewModel::writeNewMessageFromReader
+                )
+
+                SecretNoteTab.WEB_APP -> WebAppScreen(
+                    activeBaseUrl = uiState.activeBaseUrl,
+                    useBanglish = uiState.settings.useBanglish
                 )
 
                 SecretNoteTab.LINK_HUB -> LinkHubScreen(

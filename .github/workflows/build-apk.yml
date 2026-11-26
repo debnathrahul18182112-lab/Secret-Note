@@ -18,6 +18,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Read App Version
+        id: version
+        run: |
+          VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts || echo "1.1")
+          echo "name=$VERSION" >> "$GITHUB_OUTPUT"
+
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -49,22 +55,25 @@ jobs:
       - name: Build Debug APK
         run: gradle :app:assembleDebug --no-daemon
 
-      - name: Copy APK with clean filename
+      - name: Copy versioned APK
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk SecretNote.apk
+          cp app/build/outputs/apk/debug/app-debug.apk "SecretNote-v${{ steps.version.outputs.name }}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "SecretNote.apk"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SecretNote-APK
-          path: SecretNote.apk
+          name: SecretNote-v${{ steps.version.outputs.name }}-APK
+          path: SecretNote-v${{ steps.version.outputs.name }}.apk
           retention-days: 30
 
-      - name: Publish SecretNote.apk to GitHub Release
+      - name: Publish SecretNote APK to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event_name == 'release' && github.event.release.tag_name || 'latest' }}
-          name: ${{ github.event_name == 'release' && github.event.release.name || 'SecretNote APK (Latest)' }}
-          body: "Download and install SecretNote.apk on Android."
-          files: SecretNote.apk
+          tag_name: ${{ github.event_name == 'release' && github.event.release.tag_name || format('v{0}', steps.version.outputs.name) }}
+          name: ${{ github.event_name == 'release' && github.event.release.name || format('SecretNote v{0}', steps.version.outputs.name) }}
+          body: "SecretNote v${{ steps.version.outputs.name }} — includes native Android UI, embedded SecretNote HTML Web App, and in-app version info."
+          files: |
+            SecretNote-v${{ steps.version.outputs.name }}.apk
+            SecretNote.apk
           make_latest: true
