@@ -1,0 +1,88 @@
+<resources>
+    <string name="app_name">SecretNote</string>
+    <string name="app_tagline">Encrypted Link Message Sharing</string>
+    <string name="badge_no_server">No Server • Private</string>
+
+    <!-- Navigation -->
+    <string name="nav_create">Create</string>
+    <string name="nav_open">Open Link</string>
+    <string name="nav_sync">Link Hub</string>
+
+    <!-- Create View (Banglish + English) -->
+    <string name="label_message_banglish">Tomar Message Lekho</string>
+    <string name="label_message_english">Write Your Message</string>
+    <string name="hint_message_banglish">Ekhane Bangla, English, ba emoji diye tomar secret message lekho...</string>
+    <string name="hint_message_english">Write your secret message here in Bangla, English, or emoji...</string>
+
+    <string name="label_password_banglish">Optional Password / PIN</string>
+    <string name="label_password_sub_banglish">(Na dile direct khulbe)</string>
+    <string name="label_password_english">Optional Password / PIN</string>
+    <string name="label_password_sub_english">(Opens directly if blank)</string>
+    <string name="hint_password_banglish">Jemon: 1234 ba secret</string>
+    <string name="hint_password_english">e.g. 1234 or secret</string>
+
+    <string name="btn_generate_link">Generate Shareable Link</string>
+    <string name="error_empty_message_banglish">Age ekta message lekho!</string>
+    <string name="error_empty_message_english">Please write a message first!</string>
+
+    <!-- Generated Link Card -->
+    <string name="status_link_ready_banglish">Link Ready! Ei link-ta friend-ke pathao:</string>
+    <string name="status_link_ready_english">Link Ready! Share this link with your friend:</string>
+    <string name="btn_copy">Copy</string>
+    <string name="btn_copied">Copied!</string>
+    <string name="btn_share_whatsapp">Share on WhatsApp</string>
+    <string name="btn_share_more">Share Anywhere</string>
+    <string name="btn_preview_link">Test Open</string>
+    <string name="whatsapp_share_prefix">Tomar jonno ekta secret message pathiyechi 👇\n</string>
+
+    <!-- Open / Decode View -->
+    <string name="open_title">Open Secret Link</string>
+    <string name="open_subtitle_banglish">Konou SecretNote link ba code paste koro ekhane</string>
+    <string name="open_subtitle_english">Paste any SecretNote web link, app link, or secret code</string>
+    <string name="hint_paste_link">https://...#eyJt... or secretnote://open#...</string>
+    <string name="btn_paste">Paste</string>
+    <string name="btn_open_secret">Decode Link</string>
+    <string name="error_invalid_link_banglish">Ei link-ta sothik SecretNote link noy!</string>
+    <string name="error_invalid_link_english">Could not find a valid SecretNote payload in that link.</string>
+
+    <!-- Locked View -->
+    <string name="locked_title_banglish">Ei Message-ta Password Protected</string>
+    <string name="locked_title_english">This Message Is Password Protected</string>
+    <string name="locked_subtitle_banglish">Message-ta dekhar jonno sothik password dao</string>
+    <string name="locked_subtitle_english">Enter the correct password to reveal the message</string>
+    <string name="hint_unlock_password_banglish">Password likho...</string>
+    <string name="hint_unlock_password_english">Enter password...</string>
+    <string name="error_wrong_password_banglish">Bhul password! Abar try koro.</string>
+    <string name="error_wrong_password_english">Wrong password! Please try again.</string>
+    <string name="btn_unlock">Unlock Message</string>
+
+    <!-- Read View -->
+    <string name="read_badge">Secret Message</string>
+    <string name="btn_copy_text">Copy Text</string>
+    <string name="btn_write_new">Write a New Message</string>
+    <string name="btn_close_message">Lock &amp; Clear</string>
+
+    <!-- Link Hub / GitHub Pages Sync -->
+    <string name="sync_title">GitHub Pages &amp; Link Hub</string>
+    <string name="sync_subtitle">Choose how your generated share links open for friends</string>
+    <string name="mode_github_pages">GitHub Pages</string>
+    <string name="mode_app_link">App Deep Link</string>
+    <string name="mode_custom_url">Custom URL</string>
+    <string name="label_github_user">GitHub Username</string>
+    <string name="label_github_repo">Repository Name</string>
+    <string name="label_custom_url">Base Web URL</string>
+    <string name="btn_save_link_settings">Save Link Base</string>
+    <string name="saved_confirmation">Saved! New links will use this address.</string>
+    <string name="btn_copy_web_html">Copy Web index.html</string>
+    <string name="btn_share_web_html">Share index.html</string>
+    <string name="html_copied_msg">index.html copied! Upload to GitHub Pages (/docs or root).</string>
+
+    <!-- Accessibility Content Descriptions -->
+    <string name="cd_app_logo">SecretNote lock emblem</string>
+    <string name="cd_toggle_password">Toggle password visibility</string>
+    <string name="cd_clear_input">Clear input text</string>
+    <string name="cd_language_switch">Switch UI language between Banglish and English</string>
+    <string name="cd_paste_clipboard">Paste link from clipboard</string>
+    <string name="cd_copy_link">Copy generated share link</string>
+    <string name="cd_copy_message">Copy secret message text</string>
+</resources>

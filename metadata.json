@@ -1,0 +1,6 @@
+{
+  "name": "SecretNote",
+  "description": "Zero-server encrypted link message sharing app with optional password protection, WhatsApp sharing, and GitHub Pages link sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
