@@ -283,6 +283,7 @@ private fun SecretNoteMainContent(
                 SecretNoteTab.LINK_HUB -> LinkHubScreen(
                     uiState = uiState,
                     onModeChange = viewModel::updateDraftMode,
+                    onAppLinkUrlChange = viewModel::updateDraftAppLinkUrl,
                     onGithubUserChange = viewModel::updateDraftGithubUser,
                     onGithubRepoChange = viewModel::updateDraftGithubRepo,
                     onCustomUrlChange = viewModel::updateDraftCustomUrl,

@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Share
@@ -79,6 +80,7 @@ import kotlinx.coroutines.delay
 fun LinkHubScreen(
     uiState: SecretNoteUiState,
     onModeChange: (ShareLinkMode) -> Unit,
+    onAppLinkUrlChange: (String) -> Unit,
     onGithubUserChange: (String) -> Unit,
     onGithubRepoChange: (String) -> Unit,
     onCustomUrlChange: (String) -> Unit,
@@ -179,9 +181,9 @@ fun LinkHubScreen(
 
             Text(
                 text = if (useBanglish) {
-                    "Update v${com.example.BuildConfig.VERSION_NAME}: GitHub Pages auto-deploy fix kora hoyeche jate shared link 404 na dekhiye direct browser-e khule."
+                    "Update v${com.example.BuildConfig.VERSION_NAME}: Default Link puro lock kora hoyeche (edit kora jabe na) ar App Link unlock kora hoyeche."
                 } else {
-                    "Update v${com.example.BuildConfig.VERSION_NAME}: Fixed GitHub Pages auto-deployment so shared links open directly in the browser without 404."
+                    "Update v${com.example.BuildConfig.VERSION_NAME}: Default Link is permanently locked (read-only) and App Link is unlocked for editing."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -189,9 +191,7 @@ fun LinkHubScreen(
 
             OutlinedButton(
                 onClick = {
-                    val targetUrl = uiState.activeBaseUrl
-                        .takeIf { it.startsWith("http://") || it.startsWith("https://") }
-                        ?: com.example.data.LinkSettings.DEFAULT_WEB_BASE_URL
+                    val targetUrl = com.example.data.LinkSettings.DEFAULT_WEB_BASE_URL
                     try {
                         context.startActivity(
                             android.content.Intent(
@@ -253,9 +253,9 @@ fun LinkHubScreen(
                     )
                     Text(
                         text = if (useBanglish) {
-                            "Direct Create tab-e giye message likhe WhatsApp-e pathao. Friend link-ta copy kore Open Link-e paste korlei khule jabe!"
+                            "Direct Create tab-e giye message likhe WhatsApp-e pathao. Friend link-e click korlei browser-e ba app-e message khule jabe!"
                         } else {
-                            "Create a message and share right away on WhatsApp. Your friend just pastes or shares it into SecretNote to unlock."
+                            "Create a message and share right away on WhatsApp. Your friend can tap the link to open it in any browser or inside SecretNote."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -284,6 +284,15 @@ fun LinkHubScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ModeOptionTile(
+                    title = stringResource(R.string.mode_custom_url),
+                    icon = Icons.Rounded.Lock,
+                    selected = uiState.draftMode == ShareLinkMode.CUSTOM_URL,
+                    onClick = { onModeChange(ShareLinkMode.CUSTOM_URL) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("mode_default_link_button")
+                )
+                ModeOptionTile(
                     title = stringResource(R.string.mode_app_link),
                     icon = Icons.Rounded.Smartphone,
                     selected = uiState.draftMode == ShareLinkMode.APP_DEEP_LINK,
@@ -301,27 +310,95 @@ fun LinkHubScreen(
                         .weight(1f)
                         .testTag("mode_secret_code_button")
                 )
-                ModeOptionTile(
-                    title = stringResource(R.string.mode_custom_url),
-                    icon = Icons.Rounded.Public,
-                    selected = uiState.draftMode == ShareLinkMode.CUSTOM_URL,
-                    onClick = { onModeChange(ShareLinkMode.CUSTOM_URL) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("mode_custom_url_button")
-                )
             }
 
             when (uiState.draftMode) {
+                ShareLinkMode.CUSTOM_URL -> {
+                    // Permanently locked static read-only card (ZERO TextField — cannot be edited!)
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = InputSurface,
+                        border = BorderStroke(1.dp, EmeraldAccent.copy(alpha = 0.5f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("default_link_locked_card")
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.label_custom_url),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = IndigoBright
+                                )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = EmeraldContainer
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Lock,
+                                            contentDescription = null,
+                                            tint = EmeraldAccent,
+                                            modifier = Modifier.size(12.dp)
+                                        )
+                                        Text(
+                                            text = "LOCKED",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = EmeraldAccent
+                                        )
+                                    }
+                                }
+                            }
+
+                            Text(
+                                text = com.example.data.LinkSettings.DEFAULT_WEB_BASE_URL,
+                                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = JetBrainsMono),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+
                 ShareLinkMode.APP_DEEP_LINK -> {
-                    Text(
-                        text = if (useBanglish) {
-                            "Best option: secretnote://open#... link banabe jeta direct ei Android app-e khulbe."
-                        } else {
-                            "Recommended: Generates secretnote://open#... links that open straight into this app."
+                    // Unlocked & editable App Link URL field
+                    OutlinedTextField(
+                        value = uiState.draftAppLinkUrl,
+                        onValueChange = onAppLinkUrlChange,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("app_link_url_input"),
+                        singleLine = true,
+                        label = {
+                            Text(if (useBanglish) "App Link (Unlocked / Editable)" else "App Link (Editable)")
                         },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        placeholder = { Text("secretnote://open") },
+                        trailingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.LockOpen,
+                                contentDescription = null,
+                                tint = IndigoBright,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = fieldColors
                     )
                 }
 
@@ -334,21 +411,6 @@ fun LinkHubScreen(
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                ShareLinkMode.CUSTOM_URL -> {
-                    OutlinedTextField(
-                        value = uiState.draftCustomUrl,
-                        onValueChange = onCustomUrlChange,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("custom_base_url_input"),
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.label_custom_url)) },
-                        placeholder = { Text("https://your-site.com/secretnote/") },
-                        shape = RoundedCornerShape(14.dp),
-                        colors = fieldColors
                     )
                 }
             }

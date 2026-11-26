@@ -53,6 +53,7 @@ data class SecretNoteUiState(
     // Persisted settings + draft inputs for Link Hub
     val settings: LinkSettings = LinkSettings(),
     val draftMode: ShareLinkMode = ShareLinkMode.CUSTOM_URL,
+    val draftAppLinkUrl: String = SecretNoteCodec.DEFAULT_APP_BASE_URL,
     val draftGithubUser: String = "debnathrahul18182112-lab",
     val draftGithubRepo: String = "Secret-Note",
     val draftCustomUrl: String = LinkSettings.DEFAULT_WEB_BASE_URL,
@@ -64,9 +65,10 @@ data class SecretNoteUiState(
     val previewDraftBaseUrl: String
         get() = LinkSettings(
             mode = draftMode,
+            appLinkUrl = draftAppLinkUrl,
             githubUsername = draftGithubUser,
             githubRepo = draftGithubRepo,
-            customBaseUrl = draftCustomUrl,
+            customBaseUrl = LinkSettings.DEFAULT_WEB_BASE_URL,
             useBanglish = settings.useBanglish
         ).resolveBaseUrl()
 }
@@ -92,9 +94,10 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
                         current.copy(
                             settings = savedSettings,
                             draftMode = savedSettings.mode,
+                            draftAppLinkUrl = savedSettings.appLinkUrl,
                             draftGithubUser = savedSettings.githubUsername,
                             draftGithubRepo = savedSettings.githubRepo,
-                            draftCustomUrl = savedSettings.customBaseUrl,
+                            draftCustomUrl = LinkSettings.DEFAULT_WEB_BASE_URL,
                             generatedLink = updatedLink
                         )
                     } else {
@@ -299,8 +302,12 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.update { it.copy(draftGithubRepo = value, settingsSavedBanner = false) }
     }
 
+    fun updateDraftAppLinkUrl(value: String) {
+        _uiState.update { it.copy(draftAppLinkUrl = value, settingsSavedBanner = false) }
+    }
+
     fun updateDraftCustomUrl(value: String) {
-        _uiState.update { it.copy(draftCustomUrl = value, settingsSavedBanner = false) }
+        // Default Link is permanently locked to DEFAULT_WEB_BASE_URL
     }
 
     fun saveLinkSettings() {
@@ -308,9 +315,9 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             repository.saveLinkConfig(
                 mode = current.draftMode,
+                appLinkUrl = current.draftAppLinkUrl,
                 githubUsername = current.draftGithubUser,
-                githubRepo = current.draftGithubRepo,
-                customBaseUrl = current.draftCustomUrl
+                githubRepo = current.draftGithubRepo
             )
             _uiState.update { it.copy(settingsSavedBanner = true) }
         }

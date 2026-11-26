@@ -21,12 +21,13 @@ enum class ShareLinkMode(val id: String) {
 
     companion object {
         fun fromId(id: String?): ShareLinkMode =
-            entries.firstOrNull { it.id == id } ?: APP_DEEP_LINK
+            entries.firstOrNull { it.id == id } ?: CUSTOM_URL
     }
 }
 
 data class LinkSettings(
     val mode: ShareLinkMode = ShareLinkMode.CUSTOM_URL,
+    val appLinkUrl: String = SecretNoteCodec.DEFAULT_APP_BASE_URL,
     val githubUsername: String = "debnathrahul18182112-lab",
     val githubRepo: String = "Secret-Note",
     val customBaseUrl: String = DEFAULT_WEB_BASE_URL,
@@ -34,19 +35,24 @@ data class LinkSettings(
 ) {
     /**
      * Resolves the active prefix used when generating shareable links or secret codes.
+     * Default Link (CUSTOM_URL) is permanently locked to DEFAULT_WEB_BASE_URL.
+     * App Link (APP_DEEP_LINK) is unlocked and editable by the user.
      */
     fun resolveBaseUrl(): String {
         return when (mode) {
-            ShareLinkMode.APP_DEEP_LINK -> SecretNoteCodec.DEFAULT_APP_BASE_URL
-            ShareLinkMode.SECRET_CODE -> ""
             ShareLinkMode.CUSTOM_URL -> DEFAULT_WEB_BASE_URL
+            ShareLinkMode.APP_DEEP_LINK -> {
+                val raw = appLinkUrl.trim().substringBefore('#')
+                raw.ifBlank { SecretNoteCodec.DEFAULT_APP_BASE_URL }
+            }
+            ShareLinkMode.SECRET_CODE -> ""
         }
     }
 
     fun shortLabel(useBanglish: Boolean): String = when (mode) {
-        ShareLinkMode.APP_DEEP_LINK -> "App Link Ready"
-        ShareLinkMode.SECRET_CODE -> "Secret Code"
         ShareLinkMode.CUSTOM_URL -> "Default Link"
+        ShareLinkMode.APP_DEEP_LINK -> "App Link"
+        ShareLinkMode.SECRET_CODE -> "Secret Code"
     }
 
     companion object {
@@ -58,6 +64,7 @@ class LinkSettingsRepository(private val context: Context) {
 
     private object Keys {
         val LINK_MODE = stringPreferencesKey("link_mode")
+        val APP_LINK_URL = stringPreferencesKey("app_link_url")
         val GITHUB_USERNAME = stringPreferencesKey("github_username")
         val GITHUB_REPO = stringPreferencesKey("github_repo")
         val CUSTOM_BASE_URL = stringPreferencesKey("custom_base_url")
@@ -68,6 +75,8 @@ class LinkSettingsRepository(private val context: Context) {
         val savedMode = prefs[Keys.LINK_MODE]
         LinkSettings(
             mode = if (savedMode == null) ShareLinkMode.CUSTOM_URL else ShareLinkMode.fromId(savedMode),
+            appLinkUrl = prefs[Keys.APP_LINK_URL]?.ifBlank { SecretNoteCodec.DEFAULT_APP_BASE_URL }
+                ?: SecretNoteCodec.DEFAULT_APP_BASE_URL,
             githubUsername = prefs[Keys.GITHUB_USERNAME] ?: "debnathrahul18182112-lab",
             githubRepo = prefs[Keys.GITHUB_REPO] ?: "Secret-Note",
             customBaseUrl = LinkSettings.DEFAULT_WEB_BASE_URL,
@@ -77,15 +86,16 @@ class LinkSettingsRepository(private val context: Context) {
 
     suspend fun saveLinkConfig(
         mode: ShareLinkMode,
+        appLinkUrl: String,
         githubUsername: String,
-        githubRepo: String,
-        customBaseUrl: String
+        githubRepo: String
     ) {
         context.secretNoteDataStore.edit { prefs ->
             prefs[Keys.LINK_MODE] = mode.id
+            prefs[Keys.APP_LINK_URL] = appLinkUrl.trim().ifBlank { SecretNoteCodec.DEFAULT_APP_BASE_URL }
             prefs[Keys.GITHUB_USERNAME] = githubUsername.trim()
-            prefs[Keys.GITHUB_REPO] = githubRepo.trim().ifBlank { "SecretNote" }
-            prefs[Keys.CUSTOM_BASE_URL] = customBaseUrl.trim()
+            prefs[Keys.GITHUB_REPO] = githubRepo.trim().ifBlank { "Secret-Note" }
+            prefs[Keys.CUSTOM_BASE_URL] = LinkSettings.DEFAULT_WEB_BASE_URL
         }
     }
 
