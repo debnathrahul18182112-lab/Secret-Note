@@ -71,11 +71,11 @@
     <string name="sync_subtitle">No GitHub or server needed — works right away</string>
     <string name="mode_app_link">App Link</string>
     <string name="mode_secret_code">Secret Code</string>
-    <string name="mode_custom_url">Custom Web</string>
-    <string name="mode_github_pages">Custom Web</string>
+    <string name="mode_custom_url">Default Link</string>
+    <string name="mode_github_pages">Default Link</string>
     <string name="label_github_user">GitHub Username</string>
     <string name="label_github_repo">Repository Name</string>
-    <string name="label_custom_url">Optional Web URL (e.g. GitHub Pages)</string>
+    <string name="label_custom_url">Default Link (Locked)</string>
     <string name="btn_save_link_settings">Save Mode</string>
     <string name="saved_confirmation">Saved! New messages will use this mode.</string>
     <string name="btn_copy_web_html">Copy Web HTML</string>

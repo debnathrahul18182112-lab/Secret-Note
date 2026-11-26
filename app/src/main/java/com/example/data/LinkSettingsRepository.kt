@@ -39,29 +39,18 @@ data class LinkSettings(
         return when (mode) {
             ShareLinkMode.APP_DEEP_LINK -> SecretNoteCodec.DEFAULT_APP_BASE_URL
             ShareLinkMode.SECRET_CODE -> ""
-            ShareLinkMode.CUSTOM_URL -> {
-                val raw = customBaseUrl.trim().substringBefore('#')
-                when {
-                    raw.isBlank() -> DEFAULT_WEB_BASE_URL
-                    raw.startsWith("http://") || raw.startsWith("https://") || raw.startsWith("secretnote://") -> raw
-                    else -> "https://$raw"
-                }
-            }
+            ShareLinkMode.CUSTOM_URL -> DEFAULT_WEB_BASE_URL
         }
     }
 
     fun shortLabel(useBanglish: Boolean): String = when (mode) {
         ShareLinkMode.APP_DEEP_LINK -> "App Link Ready"
         ShareLinkMode.SECRET_CODE -> "Secret Code"
-        ShareLinkMode.CUSTOM_URL -> customBaseUrl
-            .removePrefix("https://")
-            .removePrefix("http://")
-            .trimEnd('/')
-            .ifBlank { "Web Link Ready" }
+        ShareLinkMode.CUSTOM_URL -> "Default Link"
     }
 
     companion object {
-        const val DEFAULT_WEB_BASE_URL = "https://debnathrahul18182112-lab.github.io/Secret-Note/"
+        const val DEFAULT_WEB_BASE_URL = "https://sensational-lily-3290e3.netlify.app/"
     }
 }
 
@@ -81,7 +70,7 @@ class LinkSettingsRepository(private val context: Context) {
             mode = if (savedMode == null) ShareLinkMode.CUSTOM_URL else ShareLinkMode.fromId(savedMode),
             githubUsername = prefs[Keys.GITHUB_USERNAME] ?: "debnathrahul18182112-lab",
             githubRepo = prefs[Keys.GITHUB_REPO] ?: "Secret-Note",
-            customBaseUrl = prefs[Keys.CUSTOM_BASE_URL] ?: LinkSettings.DEFAULT_WEB_BASE_URL,
+            customBaseUrl = LinkSettings.DEFAULT_WEB_BASE_URL,
             useBanglish = prefs[Keys.USE_BANGLISH] ?: true
         )
     }
