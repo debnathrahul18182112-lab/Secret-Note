@@ -25,11 +25,13 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -84,6 +86,7 @@ fun LinkHubScreen(
     val context = LocalContext.current
     val useBanglish = uiState.settings.useBanglish
     var htmlCopiedBanner by remember { mutableStateOf(false) }
+    var showWebExport by remember { mutableStateOf(false) }
 
     LaunchedEffect(htmlCopiedBanner) {
         if (htmlCopiedBanner) {
@@ -108,7 +111,46 @@ fun LinkHubScreen(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Link Base Configuration Card
+        // Zero-Setup Ready Card
+        GlassCard(borderColor = EmeraldAccent.copy(alpha = 0.4f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(EmeraldContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CheckCircle,
+                        contentDescription = null,
+                        tint = EmeraldAccent,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = if (useBanglish) "GitHub Charai Ready!" else "Ready Without GitHub!",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = EmeraldAccent
+                    )
+                    Text(
+                        text = if (useBanglish) {
+                            "Direct Create tab-e giye message likhe WhatsApp-e pathao. Friend link-ta copy kore Open Link-e paste korlei khule jabe!"
+                        } else {
+                            "Create a message and share right away on WhatsApp. Your friend just pastes or shares it into SecretNote to unlock."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        // Share Format Selector Card
         GlassCard {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
@@ -123,20 +165,10 @@ fun LinkHubScreen(
                 )
             }
 
-            // 3 Mode Selector Cards
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ModeOptionTile(
-                    title = stringResource(R.string.mode_github_pages),
-                    icon = Icons.Rounded.Public,
-                    selected = uiState.draftMode == ShareLinkMode.GITHUB_PAGES,
-                    onClick = { onModeChange(ShareLinkMode.GITHUB_PAGES) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("mode_github_pages_button")
-                )
                 ModeOptionTile(
                     title = stringResource(R.string.mode_app_link),
                     icon = Icons.Rounded.Smartphone,
@@ -147,8 +179,17 @@ fun LinkHubScreen(
                         .testTag("mode_app_link_button")
                 )
                 ModeOptionTile(
+                    title = stringResource(R.string.mode_secret_code),
+                    icon = Icons.Rounded.Tag,
+                    selected = uiState.draftMode == ShareLinkMode.SECRET_CODE,
+                    onClick = { onModeChange(ShareLinkMode.SECRET_CODE) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("mode_secret_code_button")
+                )
+                ModeOptionTile(
                     title = stringResource(R.string.mode_custom_url),
-                    icon = Icons.Rounded.Link,
+                    icon = Icons.Rounded.Public,
                     selected = uiState.draftMode == ShareLinkMode.CUSTOM_URL,
                     onClick = { onModeChange(ShareLinkMode.CUSTOM_URL) },
                     modifier = Modifier
@@ -158,39 +199,24 @@ fun LinkHubScreen(
             }
 
             when (uiState.draftMode) {
-                ShareLinkMode.GITHUB_PAGES -> {
-                    OutlinedTextField(
-                        value = uiState.draftGithubUser,
-                        onValueChange = onGithubUserChange,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("github_username_input"),
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.label_github_user)) },
-                        placeholder = { Text("e.g. rahuldebnath") },
-                        shape = RoundedCornerShape(14.dp),
-                        colors = fieldColors
-                    )
-                    OutlinedTextField(
-                        value = uiState.draftGithubRepo,
-                        onValueChange = onGithubRepoChange,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("github_repo_input"),
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.label_github_repo)) },
-                        placeholder = { Text("SecretNote") },
-                        shape = RoundedCornerShape(14.dp),
-                        colors = fieldColors
-                    )
-                }
-
                 ShareLinkMode.APP_DEEP_LINK -> {
                     Text(
                         text = if (useBanglish) {
-                            "App Deep Link mode-e generated link direct SecretNote Android app-e khulbe (secretnote://open#...)."
+                            "Best option: secretnote://open#... link banabe jeta direct ei Android app-e khulbe."
                         } else {
-                            "App Deep Link mode creates secretnote://open#... links that open directly inside this Android app."
+                            "Recommended: Generates secretnote://open#... links that open straight into this app."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                ShareLinkMode.SECRET_CODE -> {
+                    Text(
+                        text = if (useBanglish) {
+                            "Chhoto encrypted code (#eyJt...) banabe — WhatsApp chat-e clean dekhabe!"
+                        } else {
+                            "Creates a compact encrypted code (#eyJt...) that stays clean inside WhatsApp chats."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -206,7 +232,7 @@ fun LinkHubScreen(
                             .testTag("custom_base_url_input"),
                         singleLine = true,
                         label = { Text(stringResource(R.string.label_custom_url)) },
-                        placeholder = { Text("https://your-site.github.io/secretnote/") },
+                        placeholder = { Text("https://your-site.com/secretnote/") },
                         shape = RoundedCornerShape(14.dp),
                         colors = fieldColors
                     )
@@ -214,6 +240,11 @@ fun LinkHubScreen(
             }
 
             // Live Link Preview Box
+            val previewOutput = if (uiState.draftMode == ShareLinkMode.SECRET_CODE) {
+                "#eyJtIjoi..."
+            } else {
+                "${uiState.previewDraftBaseUrl}#eyJtIjoi..."
+            }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -224,12 +255,12 @@ fun LinkHubScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "LIVE LINK PREVIEW",
+                    text = "LIVE PREVIEW",
                     style = MaterialTheme.typography.labelSmall,
                     color = IndigoBright
                 )
                 Text(
-                    text = "${uiState.previewDraftBaseUrl}#eyJtIjoi...",
+                    text = previewOutput,
                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMono),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
@@ -288,141 +319,132 @@ fun LinkHubScreen(
             }
         }
 
-        // GitHub Pages Sync & Web Compatibility Card
-        GlassCard(borderColor = IndigoBright.copy(alpha = 0.35f)) {
+        // Collapsible Optional Web HTML Export Card (does not clutter main flow)
+        GlassCard(borderColor = GlassBorder) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize()
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { showWebExport = !showWebExport }
+                    .testTag("toggle_optional_web_export"),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(IndigoContainer),
-                    contentAlignment = Alignment.Center
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Code,
-                        contentDescription = null,
-                        tint = IndigoBright,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(IndigoContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Code,
+                            contentDescription = null,
+                            tint = IndigoBright,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Column {
+                        Text(
+                            text = if (useBanglish) "Optional: Web HTML Export" else "Optional: Export Web HTML",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (useBanglish) "Pore web-e host korte chaile use koro" else "Only needed if you later host a web page",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
-                Column {
-                    Text(
-                        text = if (useBanglish) "GitHub Pages Live Link Setup" else "Sync Web Link via GitHub Pages",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = if (useBanglish) {
-                            "Friend-der phone-e app na thakleo browser-e link khulbe!"
-                        } else {
-                            "Friends can open your links in any browser — 100% compatible."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SyncStepRow(
-                    step = "1",
-                    text = if (useBanglish) {
-                        "AI Studio Settings theke ei project-ta GitHub-e push/sync koro (docs/index.html ready ache)."
-                    } else {
-                        "Push this project to GitHub from AI Studio settings (docs/index.html is already bundled)."
-                    }
-                )
-                SyncStepRow(
-                    step = "2",
-                    text = if (useBanglish) {
-                        "GitHub Repo > Settings > Pages > Branch: main, Folder: /docs select kore Save koro."
-                    } else {
-                        "In GitHub Repo > Settings > Pages, pick Branch: main and Folder: /docs, then Save."
-                    }
-                )
-                SyncStepRow(
-                    step = "3",
-                    text = if (useBanglish) {
-                        "Upore tomar GitHub Username & Repo name diye Save korlei sob share link live web URL hobe!"
-                    } else {
-                        "Enter your GitHub Username & Repo above and Save — every generated link opens on web & Android."
-                    }
+                Icon(
+                    imageVector = if (showWebExport) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedButton(
-                    onClick = {
-                        val html = loadBundledWebHtml(context)
-                        if (html.isNotEmpty()) {
-                            copyToClipboard(context, "SecretNote index.html", html)
-                            htmlCopiedBanner = true
+            AnimatedVisibility(visible = showWebExport) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                val html = loadBundledWebHtml(context)
+                                if (html.isNotEmpty()) {
+                                    copyToClipboard(context, "SecretNote index.html", html)
+                                    htmlCopiedBanner = true
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("copy_web_html_button"),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, GlassBorder)
+                        ) {
+                            Icon(
+                                imageVector = if (htmlCopiedBanner) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
+                                contentDescription = null,
+                                tint = if (htmlCopiedBanner) EmeraldAccent else IndigoBright,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.btn_copy_web_html),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .testTag("copy_web_html_button"),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, GlassBorder)
-                ) {
-                    Icon(
-                        imageVector = if (htmlCopiedBanner) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
-                        contentDescription = null,
-                        tint = if (htmlCopiedBanner) EmeraldAccent else IndigoBright,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.btn_copy_web_html),
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
 
-                OutlinedButton(
-                    onClick = {
-                        val html = loadBundledWebHtml(context)
-                        if (html.isNotEmpty()) {
-                            sharePlainText(context, html, "Export SecretNote index.html")
+                        OutlinedButton(
+                            onClick = {
+                                val html = loadBundledWebHtml(context)
+                                if (html.isNotEmpty()) {
+                                    sharePlainText(context, html, "Export SecretNote index.html")
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("share_web_html_button"),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, GlassBorder)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Share,
+                                contentDescription = null,
+                                tint = IndigoBright,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.btn_share_web_html),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .testTag("share_web_html_button"),
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, GlassBorder)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Share,
-                        contentDescription = null,
-                        tint = IndigoBright,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.btn_share_web_html),
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
+                    }
 
-            AnimatedVisibility(visible = htmlCopiedBanner) {
-                Text(
-                    text = stringResource(R.string.html_copied_msg),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = EmeraldAccent
-                )
+                    AnimatedVisibility(visible = htmlCopiedBanner) {
+                        Text(
+                            text = stringResource(R.string.html_copied_msg),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = EmeraldAccent
+                        )
+                    }
+                }
             }
         }
 
@@ -470,36 +492,6 @@ private fun ModeOptionTile(
                 overflow = TextOverflow.Ellipsis
             )
         }
-    }
-}
-
-@Composable
-private fun SyncStepRow(step: String, text: String) {
-    Row(
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(22.dp)
-                .clip(CircleShape)
-                .background(IndigoPrimary.copy(alpha = 0.25f))
-                .border(1.dp, IndigoBright.copy(alpha = 0.5f), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = step,
-                style = MaterialTheme.typography.labelSmall,
-                color = IndigoBright,
-                fontWeight = FontWeight.Bold
-            )
-        }
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
     }
 }
 

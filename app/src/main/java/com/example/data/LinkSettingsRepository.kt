@@ -16,7 +16,7 @@ private val Context.secretNoteDataStore: DataStore<Preferences> by preferencesDa
 
 enum class ShareLinkMode(val id: String) {
     APP_DEEP_LINK("app_deep_link"),
-    GITHUB_PAGES("github_pages"),
+    SECRET_CODE("secret_code"),
     CUSTOM_URL("custom_url");
 
     companion object {
@@ -33,22 +33,12 @@ data class LinkSettings(
     val useBanglish: Boolean = true
 ) {
     /**
-     * Resolves the active base URL used when generating shareable links.
+     * Resolves the active prefix used when generating shareable links or secret codes.
      */
     fun resolveBaseUrl(): String {
         return when (mode) {
             ShareLinkMode.APP_DEEP_LINK -> SecretNoteCodec.DEFAULT_APP_BASE_URL
-            ShareLinkMode.GITHUB_PAGES -> {
-                val user = githubUsername.trim().trim('/')
-                val repo = githubRepo.trim().trim('/')
-                if (user.isBlank()) {
-                    SecretNoteCodec.DEFAULT_APP_BASE_URL
-                } else if (repo.isBlank()) {
-                    "https://$user.github.io/"
-                } else {
-                    "https://$user.github.io/$repo/"
-                }
-            }
+            ShareLinkMode.SECRET_CODE -> ""
             ShareLinkMode.CUSTOM_URL -> {
                 val raw = customBaseUrl.trim().substringBefore('#')
                 when {
@@ -60,8 +50,15 @@ data class LinkSettings(
         }
     }
 
-    fun isGithubPagesReady(): Boolean =
-        mode == ShareLinkMode.GITHUB_PAGES && githubUsername.trim().isNotEmpty()
+    fun shortLabel(useBanglish: Boolean): String = when (mode) {
+        ShareLinkMode.APP_DEEP_LINK -> if (useBanglish) "App Link Ready" else "App Link Ready"
+        ShareLinkMode.SECRET_CODE -> if (useBanglish) "Secret Code" else "Secret Code"
+        ShareLinkMode.CUSTOM_URL -> customBaseUrl
+            .removePrefix("https://")
+            .removePrefix("http://")
+            .trimEnd('/')
+            .ifBlank { "App Link Ready" }
+    }
 }
 
 class LinkSettingsRepository(private val context: Context) {

@@ -158,10 +158,7 @@ fun CreateNoteScreen(
                         modifier = Modifier.size(13.dp)
                     )
                     Text(
-                        text = uiState.activeBaseUrl
-                            .removePrefix("https://")
-                            .removePrefix("http://")
-                            .trimEnd('/'),
+                        text = uiState.settings.shortLabel(useBanglish),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

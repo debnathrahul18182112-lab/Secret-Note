@@ -60,8 +60,12 @@ object SecretNoteCodec {
      * Builds the final shareable URL for any base address (GitHub Pages, Custom HTTPS, or secretnote://open).
      */
     fun buildShareLink(baseUrl: String, encodedPayload: String): String {
-        val cleanBase = baseUrl.trim().substringBefore('#').ifBlank { DEFAULT_APP_BASE_URL }
-        return "$cleanBase#$encodedPayload"
+        val cleanBase = baseUrl.trim().substringBefore('#')
+        return if (cleanBase.isEmpty()) {
+            "#$encodedPayload"
+        } else {
+            "$cleanBase#$encodedPayload"
+        }
     }
 
     /**
