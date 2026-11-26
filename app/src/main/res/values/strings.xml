@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">SecretNote</string>
-    <string name="app_tagline">Encrypted Link Message Sharing</string>
+    <string name="app_tagline">by Rahul Debnath</string>
+    <string name="creator_credit">Created by Rahul Debnath</string>
     <string name="badge_no_server">No Server • Private</string>
 
     <!-- Navigation -->
