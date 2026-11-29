@@ -3,6 +3,7 @@ package com.example.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.AppUpdateChecker
 import com.example.data.DecodeLinkResult
 import com.example.data.LinkSettings
 import com.example.data.LinkSettingsRepository
@@ -10,6 +11,7 @@ import com.example.data.SecretNoteCodec
 import com.example.data.SecretPayload
 import com.example.data.ShareLinkMode
 import com.example.data.UnlockResult
+import com.example.data.UpdateCheckState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -57,7 +59,10 @@ data class SecretNoteUiState(
     val draftGithubUser: String = "debnathrahul18182112-lab",
     val draftGithubRepo: String = "Secret-Note",
     val draftCustomUrl: String = LinkSettings.DEFAULT_WEB_BASE_URL,
-    val settingsSavedBanner: Boolean = false
+    val settingsSavedBanner: Boolean = false,
+    // In-app remote auto-update checker state
+    val updateState: UpdateCheckState = UpdateCheckState.Idle,
+    val updateBannerDismissed: Boolean = false
 ) {
     val activeBaseUrl: String
         get() = settings.resolveBaseUrl()
@@ -109,6 +114,33 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
                 }
             }
         }
+        checkForAppUpdate(silent = true)
+    }
+
+    fun checkForAppUpdate(silent: Boolean = false) {
+        viewModelScope.launch {
+            if (!silent) {
+                _uiState.update {
+                    it.copy(
+                        updateState = UpdateCheckState.Checking,
+                        updateBannerDismissed = false
+                    )
+                }
+            }
+            val result = AppUpdateChecker.checkForUpdate()
+            _uiState.update { current ->
+                val resolved = if (silent && result !is UpdateCheckState.UpdateAvailable) {
+                    UpdateCheckState.Idle
+                } else {
+                    result
+                }
+                current.copy(updateState = resolved)
+            }
+        }
+    }
+
+    fun dismissUpdateBanner() {
+        _uiState.update { it.copy(updateBannerDismissed = true) }
     }
 
     fun selectTab(tab: SecretNoteTab) {

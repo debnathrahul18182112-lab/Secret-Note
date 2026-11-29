@@ -90,4 +90,13 @@
     <string name="cd_paste_clipboard">Paste link from clipboard</string>
     <string name="cd_copy_link">Copy generated share link</string>
     <string name="cd_copy_message">Copy secret message text</string>
+    <string name="cd_dismiss_update">Dismiss update notice</string>
+
+    <!-- In-App Auto-Update Checker -->
+    <string name="update_available_title">Update Available: v%1$s</string>
+    <string name="update_download_apk">Download APK</string>
+    <string name="update_check_button">Check for Update</string>
+    <string name="update_checking">Checking for updates...</string>
+    <string name="update_up_to_date">Up to date (v%1$s)</string>
+    <string name="update_check_failed">Could not check updates right now.</string>
 </resources>

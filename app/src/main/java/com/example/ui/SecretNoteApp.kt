@@ -50,12 +50,34 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.data.UpdateCheckState
 import com.example.ui.components.SecretNoteBackdrop
 import com.example.ui.components.SecretNoteTopHeader
 import com.example.ui.screens.CreateNoteScreen
 import com.example.ui.screens.LinkHubScreen
 import com.example.ui.screens.OpenNoteScreen
 import com.example.ui.screens.WebAppScreen
+import com.example.ui.theme.EmeraldAccent
+import com.example.ui.theme.EmeraldContainer
+import com.example.ui.theme.EmeraldDark
 import com.example.ui.theme.GlassSurfaceHigh
 import com.example.ui.theme.IndigoBright
 import com.example.ui.theme.IndigoContainer
@@ -238,11 +260,101 @@ private fun SecretNoteMainContent(
     viewModel: SecretNoteViewModel,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     Column(modifier = modifier.fillMaxSize()) {
         SecretNoteTopHeader(
             useBanglish = uiState.settings.useBanglish,
             onToggleLanguage = viewModel::toggleLanguage
         )
+
+        val availableUpdate = uiState.updateState as? UpdateCheckState.UpdateAvailable
+        AnimatedVisibility(visible = availableUpdate != null && !uiState.updateBannerDismissed) {
+            if (availableUpdate != null) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = EmeraldContainer,
+                    border = BorderStroke(1.dp, EmeraldAccent.copy(alpha = 0.55f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp)
+                        .testTag("in_app_update_banner")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SystemUpdate,
+                            contentDescription = null,
+                            tint = EmeraldAccent,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(
+                                    R.string.update_available_title,
+                                    availableUpdate.info.latestVersionName
+                                ),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = EmeraldAccent,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (availableUpdate.info.releaseNotes.isNotEmpty()) {
+                                Text(
+                                    text = availableUpdate.info.releaseNotes,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        Button(
+                            onClick = {
+                                try {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(availableUpdate.info.apkUrl))
+                                    )
+                                } catch (_: Exception) {
+                                    // Ignore if no browser/downloader is available
+                                }
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = EmeraldDark,
+                                contentColor = Color.White
+                            ),
+                            modifier = Modifier.testTag("banner_download_apk_button")
+                        ) {
+                            Text(
+                                text = stringResource(R.string.update_download_apk),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        IconButton(
+                            onClick = viewModel::dismissUpdateBanner,
+                            modifier = Modifier
+                                .size(32.dp)
+                                .testTag("dismiss_update_banner_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(R.string.cd_dismiss_update),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(14.dp))
 
@@ -287,7 +399,8 @@ private fun SecretNoteMainContent(
                     onGithubUserChange = viewModel::updateDraftGithubUser,
                     onGithubRepoChange = viewModel::updateDraftGithubRepo,
                     onCustomUrlChange = viewModel::updateDraftCustomUrl,
-                    onSaveSettings = viewModel::saveLinkSettings
+                    onSaveSettings = viewModel::saveLinkSettings,
+                    onCheckForUpdate = { viewModel.checkForAppUpdate(silent = false) }
                 )
             }
         }

@@ -1,28 +1,41 @@
-name: Build SecretNote APK
+name: Build SecretNote Release APK
 
 on:
   push:
     branches: [ main, master ]
-  release:
-    types: [ published ]
   workflow_dispatch:
+  schedule:
+    - cron: '0 4 */5 * *'
 
 permissions:
   contents: write
 
 jobs:
+  keep-keystore-cache:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Restore signing keystore cache to prevent expiration
+        uses: actions/cache/restore@v4
+        with:
+          path: .keystore-cache
+          key: secretnote-signing-keystore-v1
+
   build-apk:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Read App Version
+      - name: Read App Version from build.gradle.kts
         id: version
         run: |
-          VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts || echo "1.1")
-          echo "name=$VERSION" >> "$GITHUB_OUTPUT"
+          VERSION_NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts || echo "1.5")
+          VERSION_CODE=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts || echo "6")
+          echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -30,50 +43,86 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Restore or save permanent signing keystore cache
+        uses: actions/cache@v4
+        with:
+          path: .keystore-cache
+          key: secretnote-signing-keystore-v1
+
+      - name: Prepare permanent release signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          SECRET_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          mkdir -p .keystore-cache
+          KS_FILE="$GITHUB_WORKSPACE/.keystore-cache/upload-key.jks"
+          STORE_PASS="android"
+          KEY_PASS="android"
+
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "Using signing keystore from secrets.KEYSTORE_BASE64"
+            echo "$KEYSTORE_BASE64" | base64 -d > "$KS_FILE"
+            [ -n "$SECRET_STORE_PASSWORD" ] && STORE_PASS="$SECRET_STORE_PASSWORD"
+            [ -n "$SECRET_KEY_PASSWORD" ] && KEY_PASS="$SECRET_KEY_PASSWORD"
+          elif [ -f debug.keystore.base64 ]; then
+            echo "Using permanent signing key from debug.keystore.base64"
+            base64 -d debug.keystore.base64 > "$KS_FILE"
+            if ! keytool -list -keystore "$KS_FILE" -storepass "$STORE_PASS" -alias upload >/dev/null 2>&1; then
+              if keytool -list -keystore "$KS_FILE" -storepass "$STORE_PASS" -alias androiddebugkey >/dev/null 2>&1; then
+                keytool -changealias -keystore "$KS_FILE" -storepass "$STORE_PASS" \
+                  -alias androiddebugkey -destalias upload -keypass "$KEY_PASS"
+              fi
+            fi
+          elif [ -f "$KS_FILE" ]; then
+            echo "Reusing cached PKCS12 signing keystore from .keystore-cache/upload-key.jks"
+          else
+            echo "Bootstrapping new permanent PKCS12 signing keystore at .keystore-cache/upload-key.jks"
+            keytool -genkeypair -v -keystore "$KS_FILE" -storetype PKCS12 \
+              -storepass "$STORE_PASS" -keypass "$KEY_PASS" -alias upload \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=SecretNote Release,O=Rahul Debnath,C=IN"
+          fi
+
+          echo "::add-mask::$STORE_PASS"
+          echo "::add-mask::$KEY_PASS"
+          echo "KEYSTORE_PATH=$KS_FILE" >> "$GITHUB_ENV"
+          echo "STORE_PASSWORD=$STORE_PASS" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
+
       - name: Accept Android SDK licenses and ensure platform 36.1
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" "platforms;android-36.1" "build-tools;36.0.0" || true
 
-      - name: Prepare debug keystore
-        run: |
-          if [ -f debug.keystore.base64 ]; then
-            base64 -d debug.keystore.base64 > debug.keystore
-          else
-            keytool -genkey -v -keystore debug.keystore \
-              -storepass android -alias androiddebugkey -keypass android \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
-
       - name: Setup Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.3.1'
 
-      - name: Build Debug APK
-        run: gradle :app:assembleDebug --no-daemon
+      - name: Build signed Release APK
+        run: gradle :app:assembleRelease --no-daemon
 
-      - name: Copy versioned APK
+      - name: Prepare direct APK filename
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk "SecretNote-v${{ steps.version.outputs.name }}.apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "SecretNote.apk"
+          APK_OUT="SecretNote-v${{ steps.version.outputs.name }}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$APK_OUT"
+          ls -lh "$APK_OUT"
 
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: SecretNote-v${{ steps.version.outputs.name }}-APK
-          path: SecretNote-v${{ steps.version.outputs.name }}.apk
-          retention-days: 30
+      - name: Publish direct APK to GitHub Releases (no ZIP)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${{ steps.version.outputs.name }}"
+          BUILD_CODE="${{ steps.version.outputs.code }}"
+          TAG="v${VERSION}"
+          APK_FILE="SecretNote-v${VERSION}.apk"
+          NOTES="SecretNote v${VERSION} (Build ${BUILD_CODE}) — Direct signed release APK with seamless in-place updates (no uninstall needed)."
 
-      - name: Publish SecretNote APK to GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.event_name == 'release' && github.event.release.tag_name || format('v{0}', steps.version.outputs.name) }}
-          name: ${{ github.event_name == 'release' && github.event.release.name || format('SecretNote v{0}', steps.version.outputs.name) }}
-          body: "SecretNote v${{ steps.version.outputs.name }} — includes native Android UI, embedded SecretNote HTML Web App, and in-app version info."
-          files: |
-            SecretNote-v${{ steps.version.outputs.name }}.apk
-            SecretNote.apk
-          make_latest: true
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_FILE" --clobber
+            gh release edit "$TAG" --latest --title "SecretNote v${VERSION}" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$APK_FILE" --latest --title "SecretNote v${VERSION}" --notes "$NOTES"
+          fi

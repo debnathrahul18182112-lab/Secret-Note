@@ -33,10 +33,12 @@ import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -76,6 +78,9 @@ import com.example.ui.theme.InputSurface
 import com.example.ui.theme.JetBrainsMono
 import kotlinx.coroutines.delay
 
+import com.example.data.UpdateCheckState
+import com.example.ui.theme.EmeraldDark
+
 @Composable
 fun LinkHubScreen(
     uiState: SecretNoteUiState,
@@ -85,6 +90,7 @@ fun LinkHubScreen(
     onGithubRepoChange: (String) -> Unit,
     onCustomUrlChange: (String) -> Unit,
     onSaveSettings: () -> Unit,
+    onCheckForUpdate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -181,13 +187,119 @@ fun LinkHubScreen(
 
             Text(
                 text = if (useBanglish) {
-                    "Update v${com.example.BuildConfig.VERSION_NAME}: Default Link puro lock kora hoyeche (edit kora jabe na) ar App Link unlock kora hoyeche."
+                    "Update v${com.example.BuildConfig.VERSION_NAME}: Direct release APK update, seamless in-place install (uninstall lagbe na), ar in-app auto-update checker add kora hoyeche."
                 } else {
-                    "Update v${com.example.BuildConfig.VERSION_NAME}: Default Link is permanently locked (read-only) and App Link is unlocked for editing."
+                    "Update v${com.example.BuildConfig.VERSION_NAME}: Added direct release APK publishing, seamless in-place updates, and in-app auto-update checking."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            // In-App Auto-Update Checker Controls
+            when (val update = uiState.updateState) {
+                is UpdateCheckState.UpdateAvailable -> {
+                    Button(
+                        onClick = {
+                            try {
+                                context.startActivity(
+                                    android.content.Intent(
+                                        android.content.Intent.ACTION_VIEW,
+                                        android.net.Uri.parse(update.info.apkUrl)
+                                    )
+                                )
+                            } catch (_: Exception) {
+                                // Ignore if no browser available
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("settings_download_update_apk_button"),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = EmeraldDark,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SystemUpdate,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "${stringResource(R.string.update_download_apk)} (v${update.info.latestVersionName})",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+
+                is UpdateCheckState.Checking -> {
+                    OutlinedButton(
+                        onClick = {},
+                        enabled = false,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("check_update_loading_button"),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, GlassBorder)
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = IndigoBright
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.update_checking),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                else -> {
+                    OutlinedButton(
+                        onClick = onCheckForUpdate,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("check_for_update_button"),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, EmeraldAccent.copy(alpha = 0.45f))
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SystemUpdate,
+                            contentDescription = null,
+                            tint = EmeraldAccent,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.update_check_button),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = EmeraldAccent
+                        )
+                    }
+
+                    if (update is UpdateCheckState.UpToDate) {
+                        Text(
+                            text = stringResource(R.string.update_up_to_date, update.currentVersionName),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = EmeraldAccent,
+                            modifier = Modifier.testTag("update_status_up_to_date")
+                        )
+                    } else if (update is UpdateCheckState.Error) {
+                        Text(
+                            text = stringResource(R.string.update_check_failed),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.testTag("update_status_error")
+                        )
+                    }
+                }
+            }
 
             OutlinedButton(
                 onClick = {
