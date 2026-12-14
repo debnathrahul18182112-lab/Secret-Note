@@ -1,102 +1,99 @@
 <resources>
     <string name="app_name">SecretNote</string>
-    <string name="app_tagline">by Rahul Debnath</string>
-    <string name="creator_credit">Created by Rahul Debnath</string>
-    <string name="badge_no_server">No Server • Private</string>
+    <string name="app_tagline">Encrypted Link Messenger</string>
+    <string name="badge_no_server">Zero Server • Private</string>
 
     <!-- Navigation -->
     <string name="nav_create">Create</string>
-    <string name="nav_open">Open Link</string>
-    <string name="nav_web_app">Web App</string>
-    <string name="nav_sync">Settings</string>
+    <string name="nav_read">Read</string>
+    <string name="nav_settings">Settings</string>
     <string name="version_label">Version %1$s (Build %2$d)</string>
-    <string name="cd_reload_web_app">Reload embedded web app</string>
 
-    <!-- Create View (Banglish + English) -->
-    <string name="label_message_banglish">Tomar Message Lekho</string>
-    <string name="label_message_english">Write Your Message</string>
-    <string name="hint_message_banglish">Ekhane Bangla, English, ba emoji diye tomar secret message lekho...</string>
-    <string name="hint_message_english">Write your secret message here in Bangla, English, or emoji...</string>
-
-    <string name="label_password_banglish">Optional Password / PIN</string>
-    <string name="label_password_sub_banglish">(Na dile direct khulbe)</string>
-    <string name="label_password_english">Optional Password / PIN</string>
-    <string name="label_password_sub_english">(Opens directly if blank)</string>
-    <string name="hint_password_banglish">Jemon: 1234 ba secret</string>
-    <string name="hint_password_english">e.g. 1234 or secret</string>
-
-    <string name="btn_generate_link">Generate Secret Link</string>
-    <string name="error_empty_message_banglish">Age ekta message lekho!</string>
-    <string name="error_empty_message_english">Please write a message first!</string>
-
-    <!-- Generated Link Card -->
-    <string name="status_link_ready_banglish">Link Ready! Ei link-ta friend-ke pathao:</string>
-    <string name="status_link_ready_english">Link Ready! Share this link with your friend:</string>
+    <!-- Create Screen -->
+    <string name="create_section_title">Secret Message</string>
+    <string name="create_message_hint">Write your secret message in English, Bangla, or emojis...</string>
+    <string name="create_password_title">Password / PIN (Optional)</string>
+    <string name="create_password_subtitle">Leave blank for direct opening, or set a lock</string>
+    <string name="create_password_hint">e.g. 1234 or passphrase</string>
+    <string name="create_error_empty">Please enter a message before generating a link.</string>
+    <string name="btn_generate_link">Generate Shareable Link</string>
+    <string name="status_link_ready">Encrypted link ready to share</string>
     <string name="btn_copy">Copy</string>
-    <string name="btn_copied">Copied!</string>
+    <string name="btn_copied">Copied</string>
     <string name="btn_share_whatsapp">Share on WhatsApp</string>
-    <string name="btn_share_more">Share Anywhere</string>
-    <string name="btn_preview_link">Test Open</string>
-    <string name="whatsapp_share_prefix">Tomar jonno ekta secret message pathiyechi 👇\n</string>
+    <string name="btn_share_sheet">Share Sheet</string>
+    <string name="btn_preview_link">Test Decode</string>
+    <string name="share_message_prefix">I sent you a SecretNote encrypted message:\n</string>
 
-    <!-- Open / Decode View -->
-    <string name="open_title">Open Secret Link</string>
-    <string name="open_subtitle_banglish">Friend-er pathano link ba secret code ekhane paste koro</string>
-    <string name="open_subtitle_english">Paste any SecretNote link, WhatsApp message, or secret code</string>
-    <string name="hint_paste_link">secretnote://open#... ba #eyJt...</string>
+    <!-- Read / Decode Screen -->
+    <string name="read_title">Decode Secret Link</string>
+    <string name="read_subtitle">Paste any SecretNote link or # payload to decrypt locally</string>
+    <string name="read_input_hint">https://.../SecretNote/#eyJt... or #eyJt...</string>
     <string name="btn_paste">Paste</string>
-    <string name="btn_open_secret">Open Message</string>
-    <string name="error_invalid_link_banglish">Ei link-ta sothik SecretNote link noy!</string>
-    <string name="error_invalid_link_english">Could not find a valid SecretNote payload in that link.</string>
+    <string name="btn_decode">Decode</string>
+    <string name="read_error_invalid">No valid SecretNote payload found in that text.</string>
+    <string name="read_tip_title">Instant Deep Link &amp; Share Support</string>
+    <string name="read_tip_body">Tap any SecretNote link or share a WhatsApp message directly to SecretNote to open it automatically.</string>
 
-    <!-- Locked View -->
-    <string name="locked_title_banglish">Ei Message-ta Password Protected</string>
-    <string name="locked_title_english">This Message Is Password Protected</string>
-    <string name="locked_subtitle_banglish">Message-ta dekhar jonno sothik password dao</string>
-    <string name="locked_subtitle_english">Enter the correct password to reveal the message</string>
-    <string name="hint_unlock_password_banglish">Password likho...</string>
-    <string name="hint_unlock_password_english">Enter password...</string>
-    <string name="error_wrong_password_banglish">Bhul password! Abar try koro.</string>
-    <string name="error_wrong_password_english">Wrong password! Please try again.</string>
+    <!-- Locked Vault -->
+    <string name="locked_title">Password Protected Note</string>
+    <string name="locked_subtitle">Enter the Password or PIN to decrypt this message</string>
+    <string name="locked_password_hint">Enter password or PIN...</string>
+    <string name="locked_error_wrong_password">Incorrect password. Please try again.</string>
     <string name="btn_unlock">Unlock Message</string>
+    <string name="btn_clear_lock">Clear</string>
 
-    <!-- Read View -->
-    <string name="read_badge">Secret Message</string>
-    <string name="btn_copy_text">Copy Text</string>
-    <string name="btn_write_new">Write a New Message</string>
-    <string name="btn_close_message">Lock &amp; Clear</string>
+    <!-- Unlocked Message -->
+    <string name="decoded_badge">Decrypted Message</string>
+    <string name="btn_copy_message">Copy Message</string>
+    <string name="btn_write_reply">Write Reply</string>
+    <string name="btn_lock_clear">Lock &amp; Clear</string>
 
-    <!-- Share Settings -->
-    <string name="sync_title">Share Mode (Ready to Use)</string>
-    <string name="sync_subtitle">No GitHub or server needed — works right away</string>
-    <string name="mode_app_link">App Link</string>
-    <string name="mode_secret_code">Secret Code</string>
-    <string name="mode_custom_url">Default Link</string>
-    <string name="mode_github_pages">Default Link</string>
-    <string name="label_github_user">GitHub Username</string>
-    <string name="label_github_repo">Repository Name</string>
-    <string name="label_custom_url">Default Link (Locked)</string>
-    <string name="btn_save_link_settings">Save Mode</string>
-    <string name="saved_confirmation">Saved! New messages will use this mode.</string>
-    <string name="btn_copy_web_html">Copy Web HTML</string>
-    <string name="btn_share_web_html">Share Web HTML</string>
-    <string name="html_copied_msg">Web HTML copied to clipboard.</string>
+    <!-- Settings Screen -->
+    <string name="settings_theme_title">Appearance</string>
+    <string name="settings_theme_subtitle">Switch smoothly between three crafted dark themes</string>
+    <string name="settings_reader_title">Web Reader Base URL</string>
+    <string name="settings_reader_subtitle">Links open in any browser without requiring the app</string>
+    <string name="settings_reader_hint">https://debnathrahul18182112-lab.github.io/SecretNote/</string>
+    <string name="btn_save_url">Save Base URL</string>
+    <string name="btn_reset_url">Reset Default</string>
+    <string name="btn_open_reader">Open Web Reader</string>
+    <string name="settings_url_saved">Base Web Reader URL saved.</string>
+    <string name="settings_remote_url_active">Managed by Eclipse Core remote config</string>
+
+    <!-- Eclipse Core & Labs -->
+    <string name="eclipse_labs_title">Eclipse Labs</string>
+    <string name="eclipse_labs_subtitle">Dynamic remote modules powered by Eclipse Core</string>
+    <string name="btn_open_labs">Open Labs</string>
+    <string name="maintenance_default_title">Scheduled Maintenance</string>
+    <string name="maintenance_default_message">SecretNote is temporarily undergoing maintenance. Please check back shortly.</string>
+    <string name="btn_retry_connection">Retry Connection</string>
+
+    <!-- In-App Silent Updater -->
+    <string name="update_section_title">App Updates</string>
+    <string name="update_available_title">Update Available: v%1$s</string>
+    <string name="update_download_install">Download &amp; Install</string>
+    <string name="update_downloading">Downloading APK… %1$d%%</string>
+    <string name="update_ready_install">Install Update</string>
+    <string name="update_check_button">Check for Updates</string>
+    <string name="update_checking">Checking GitHub Releases…</string>
+    <string name="update_up_to_date">You are on the latest version (v%1$s)</string>
+    <string name="update_permission_needed">Allow installing updates from SecretNote to continue.</string>
+    <string name="update_check_failed">Unable to check updates right now.</string>
+
+    <!-- About Card -->
+    <string name="settings_about_title">About SecretNote</string>
+    <string name="settings_about_credit">Built by Rahul Debnath • @debnathrahul18182112-lab</string>
+    <string name="settings_about_desc">Client-side XOR + URL-safe Base64 encryption. No database, no tracking, zero server storage.</string>
 
     <!-- Accessibility Content Descriptions -->
-    <string name="cd_app_logo">SecretNote lock emblem</string>
+    <string name="cd_app_logo">SecretNote encrypted lock emblem</string>
     <string name="cd_toggle_password">Toggle password visibility</string>
-    <string name="cd_clear_input">Clear input text</string>
-    <string name="cd_language_switch">Switch UI language between Banglish and English</string>
+    <string name="cd_clear_input">Clear message input</string>
     <string name="cd_paste_clipboard">Paste link from clipboard</string>
-    <string name="cd_copy_link">Copy generated share link</string>
-    <string name="cd_copy_message">Copy secret message text</string>
-    <string name="cd_dismiss_update">Dismiss update notice</string>
-
-    <!-- In-App Auto-Update Checker -->
-    <string name="update_available_title">Update Available: v%1$s</string>
-    <string name="update_download_apk">Download APK</string>
-    <string name="update_check_button">Check for Update</string>
-    <string name="update_checking">Checking for updates...</string>
-    <string name="update_up_to_date">Up to date (v%1$s)</string>
-    <string name="update_check_failed">Could not check updates right now.</string>
+    <string name="cd_copy_link">Copy shareable link</string>
+    <string name="cd_copy_message">Copy decrypted message</string>
+    <string name="cd_dismiss_banner">Dismiss announcement banner</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_reload_module">Reload web module</string>
 </resources>

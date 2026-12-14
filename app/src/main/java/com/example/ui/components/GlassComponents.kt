@@ -3,7 +3,6 @@ package com.example.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,12 +19,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EnhancedEncryption
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,58 +33,57 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.R
-import com.example.ui.theme.GlassBorder
-import com.example.ui.theme.GlassSurface
-import com.example.ui.theme.IndigoBright
-import com.example.ui.theme.IndigoPrimary
-import com.example.ui.theme.MidnightBg
-import com.example.ui.theme.MidnightDeep
+import com.example.ui.theme.LocalSecretNoteColors
 
 @Composable
 fun SecretNoteBackdrop(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val extended = LocalSecretNoteColors.current
+    val primaryGlowAlpha = if (extended.isPureAmoled) 0.12f else 0.22f
+    val secondaryGlowAlpha = if (extended.isPureAmoled) 0.08f else 0.14f
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(
-                Brush.linearGradient(
-                    colors = listOf(MidnightBg, MidnightDeep, MidnightBg)
-                )
+                if (extended.isPureAmoled) {
+                    Brush.verticalGradient(listOf(colorScheme.background, extended.bgDeep, colorScheme.background))
+                } else {
+                    Brush.linearGradient(listOf(colorScheme.background, extended.bgDeep, colorScheme.background))
+                }
             )
             .drawBehind {
-                // Luminous ambient orbs for atmospheric depth without clutter
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            IndigoPrimary.copy(alpha = 0.22f),
+                            colorScheme.primary.copy(alpha = primaryGlowAlpha),
                             Color.Transparent
                         ),
-                        center = Offset(size.width * 0.12f, size.height * 0.08f),
-                        radius = size.minDimension * 0.65f
+                        center = Offset(size.width * 0.14f, size.height * 0.06f),
+                        radius = size.minDimension * 0.68f
                     ),
-                    center = Offset(size.width * 0.12f, size.height * 0.08f),
-                    radius = size.minDimension * 0.65f
+                    center = Offset(size.width * 0.14f, size.height * 0.06f),
+                    radius = size.minDimension * 0.68f
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            IndigoBright.copy(alpha = 0.14f),
+                            extended.primaryBright.copy(alpha = secondaryGlowAlpha),
                             Color.Transparent
                         ),
-                        center = Offset(size.width * 0.92f, size.height * 0.78f),
-                        radius = size.minDimension * 0.6f
+                        center = Offset(size.width * 0.90f, size.height * 0.80f),
+                        radius = size.minDimension * 0.58f
                     ),
-                    center = Offset(size.width * 0.92f, size.height * 0.78f),
-                    radius = size.minDimension * 0.6f
+                    center = Offset(size.width * 0.90f, size.height * 0.80f),
+                    radius = size.minDimension * 0.58f
                 )
             }
     ) {
@@ -98,8 +94,8 @@ fun SecretNoteBackdrop(
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    borderColor: Color = GlassBorder,
-    containerColor: Color = GlassSurface,
+    borderColor: Color = LocalSecretNoteColors.current.glassBorder,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
@@ -121,11 +117,11 @@ fun GlassCard(
 
 @Composable
 fun SecretNoteTopHeader(
-    useBanglish: Boolean,
-    onToggleLanguage: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val languageCd = stringResource(R.string.cd_language_switch)
+    val colorScheme = MaterialTheme.colorScheme
+    val extended = LocalSecretNoteColors.current
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -144,14 +140,14 @@ fun SecretNoteTopHeader(
                     .background(
                         Brush.linearGradient(
                             colors = listOf(
-                                IndigoPrimary.copy(alpha = 0.45f),
-                                IndigoBright.copy(alpha = 0.2f)
+                                colorScheme.primary.copy(alpha = 0.45f),
+                                extended.primaryBright.copy(alpha = 0.18f)
                             )
                         )
                     )
                     .border(
                         width = 1.dp,
-                        color = IndigoBright.copy(alpha = 0.4f),
+                        color = extended.glassBorderStrong,
                         shape = RoundedCornerShape(14.dp)
                     ),
                 contentAlignment = Alignment.Center
@@ -160,7 +156,7 @@ fun SecretNoteTopHeader(
                     imageVector = Icons.Rounded.EnhancedEncryption,
                     contentDescription = stringResource(R.string.cd_app_logo),
                     tint = Color.White,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(23.dp)
                 )
             }
 
@@ -174,24 +170,21 @@ fun SecretNoteTopHeader(
                     Text(
                         text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        color = colorScheme.onBackground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Surface(
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        border = BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)
-                        ),
+                        color = colorScheme.primaryContainer,
+                        border = BorderStroke(1.dp, extended.glassBorderStrong),
                         modifier = Modifier.testTag("header_version_badge")
                     ) {
                         Text(
-                            text = "v${com.example.BuildConfig.VERSION_NAME}",
+                            text = "v${BuildConfig.VERSION_NAME}",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.secondary,
+                            color = extended.primaryBright,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
@@ -199,7 +192,7 @@ fun SecretNoteTopHeader(
                 Text(
                     text = stringResource(R.string.app_tagline),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -208,68 +201,35 @@ fun SecretNoteTopHeader(
 
         Spacer(modifier = Modifier.width(8.dp))
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            // Language pill toggle (Banglish / EN)
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .clip(CircleShape)
-                    .testTag("language_toggle_button")
-                    .semantics { contentDescription = languageCd }
-                    .clickable(role = Role.Button, onClick = onToggleLanguage)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Translate,
-                        contentDescription = null,
-                        tint = IndigoBright,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Text(
-                        text = if (useBanglish) "BN/EN" else "EN",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = IndigoBright
-                    )
-                }
-            }
-        }
+        NoServerBadge()
     }
 }
 
 @Composable
 fun NoServerBadge(modifier: Modifier = Modifier) {
+    val colorScheme = MaterialTheme.colorScheme
+    val extended = LocalSecretNoteColors.current
     Surface(
         modifier = modifier,
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        color = colorScheme.primaryContainer,
+        border = BorderStroke(1.dp, extended.glassBorderStrong)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Icon(
                 imageVector = Icons.Rounded.Shield,
                 contentDescription = null,
-                tint = IndigoBright,
-                modifier = Modifier.size(14.dp)
+                tint = extended.primaryBright,
+                modifier = Modifier.size(13.dp)
             )
             Text(
                 text = stringResource(R.string.badge_no_server),
                 style = MaterialTheme.typography.labelSmall,
-                color = IndigoBright
+                color = extended.primaryBright
             )
         }
     }

@@ -1,6 +1,8 @@
 {
-  "latestVersionCode": 6,
-  "latestVersionName": "1.5",
-  "apkUrl": "https://github.com/debnathrahul18182112-lab/Secret-Note/releases/latest/download/SecretNote-v1.5.apk",
-  "releaseNotes": "Direct release APK builds, seamless in-place updates, and in-app auto-update checker."
+  "latestVersion": "1.0.0",
+  "latestVersionCode": 1,
+  "latestVersionName": "1.0.0",
+  "apkUrl": "https://github.com/debnathrahul18182112-lab/SecretNote/releases/latest/download/SecretNote-latest.apk",
+  "downloadUrl": "https://github.com/debnathrahul18182112-lab/SecretNote/releases/latest/download/SecretNote-latest.apk",
+  "releaseNotes": "• Initial release of SecretNote\n• Encrypted Bangla/English link sharing with optional password lock\n• 3 dark themes (Crimson Ink, Obsidian Blue, AMOLED Ghost)"
 }

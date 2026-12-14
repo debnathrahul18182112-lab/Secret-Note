@@ -3,8 +3,13 @@ name: Build SecretNote Release APK
 on:
   push:
     branches: [ main, master ]
+    paths-ignore:
+      - 'remote.json'
+      - 'remote-config.json'
+      - 'README.md'
   workflow_dispatch:
   schedule:
+    # 5-day keep-alive cron so actions/cache@v4 never evicts the persistent signing keystore
     - cron: '0 4 */5 * *'
 
 permissions:
@@ -28,16 +33,18 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Read App Version from build.gradle.kts
+      - name: Read App Version from app/build.gradle.kts
         id: version
         run: |
-          VERSION_NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts || echo "1.5")
-          VERSION_CODE=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts || echo "6")
+          VERSION_NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts || echo "1.0.0")
+          VERSION_CODE=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts || echo "1")
           echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
 
-      - name: Set up JDK 21
+      - name: Set up Temurin JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -49,35 +56,24 @@ jobs:
           path: .keystore-cache
           key: secretnote-signing-keystore-v1
 
-      - name: Prepare permanent release signing keystore
+      - name: Prepare zero-secret persistent release keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          SECRET_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          SECRET_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.STORE_PASSWORD }}
           SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           mkdir -p .keystore-cache
           KS_FILE="$GITHUB_WORKSPACE/.keystore-cache/upload-key.jks"
-          STORE_PASS="android"
-          KEY_PASS="android"
+          STORE_PASS="${SECRET_STORE_PASSWORD:-secretnote-persistent-store}"
+          KEY_PASS="${SECRET_KEY_PASSWORD:-$STORE_PASS}"
 
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "Using signing keystore from secrets.KEYSTORE_BASE64"
             echo "$KEYSTORE_BASE64" | base64 -d > "$KS_FILE"
-            [ -n "$SECRET_STORE_PASSWORD" ] && STORE_PASS="$SECRET_STORE_PASSWORD"
-            [ -n "$SECRET_KEY_PASSWORD" ] && KEY_PASS="$SECRET_KEY_PASSWORD"
-          elif [ -f debug.keystore.base64 ]; then
-            echo "Using permanent signing key from debug.keystore.base64"
-            base64 -d debug.keystore.base64 > "$KS_FILE"
-            if ! keytool -list -keystore "$KS_FILE" -storepass "$STORE_PASS" -alias upload >/dev/null 2>&1; then
-              if keytool -list -keystore "$KS_FILE" -storepass "$STORE_PASS" -alias androiddebugkey >/dev/null 2>&1; then
-                keytool -changealias -keystore "$KS_FILE" -storepass "$STORE_PASS" \
-                  -alias androiddebugkey -destalias upload -keypass "$KEY_PASS"
-              fi
-            fi
           elif [ -f "$KS_FILE" ]; then
-            echo "Reusing cached PKCS12 signing keystore from .keystore-cache/upload-key.jks"
+            echo "Reusing cached persistent PKCS12 signing keystore"
           else
-            echo "Bootstrapping new permanent PKCS12 signing keystore at .keystore-cache/upload-key.jks"
+            echo "Generating new persistent PKCS12 signing keystore at .keystore-cache/upload-key.jks"
             keytool -genkeypair -v -keystore "$KS_FILE" -storetype PKCS12 \
               -storepass "$STORE_PASS" -keypass "$KEY_PASS" -alias upload \
               -keyalg RSA -keysize 2048 -validity 10000 \
@@ -101,28 +97,57 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Build signed Release APK
+      - name: Build R8 signed Release APK
         run: gradle :app:assembleRelease --no-daemon
 
-      - name: Prepare direct APK filename
+      - name: Prepare dual signed APK artifacts for RahulHub & Releases
         run: |
-          APK_OUT="SecretNote-v${{ steps.version.outputs.name }}.apk"
-          cp app/build/outputs/apk/release/app-release.apk "$APK_OUT"
-          ls -lh "$APK_OUT"
+          VERSION="${{ steps.version.outputs.name }}"
+          VERSIONED_APK="SecretNote-v${VERSION}.apk"
+          LATEST_APK="SecretNote-latest.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$VERSIONED_APK"
+          cp app/build/outputs/apk/release/app-release.apk "$LATEST_APK"
+          ls -lh "$VERSIONED_APK" "$LATEST_APK"
 
-      - name: Publish direct APK to GitHub Releases (no ZIP)
+      - name: Publish dual signed APKs to GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="${{ steps.version.outputs.name }}"
           BUILD_CODE="${{ steps.version.outputs.code }}"
           TAG="v${VERSION}"
-          APK_FILE="SecretNote-v${VERSION}.apk"
-          NOTES="SecretNote v${VERSION} (Build ${BUILD_CODE}) — Direct signed release APK with seamless in-place updates (no uninstall needed)."
+          VERSIONED_APK="SecretNote-v${VERSION}.apk"
+          LATEST_APK="SecretNote-latest.apk"
+          NOTES="SecretNote v${VERSION} (Build ${BUILD_CODE}) — R8-shrunk signed release APK with seamless in-place updates and permanent SecretNote-latest.apk download link."
 
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK_FILE" --clobber
+            gh release upload "$TAG" "$VERSIONED_APK" "$LATEST_APK" --clobber
             gh release edit "$TAG" --latest --title "SecretNote v${VERSION}" --notes "$NOTES"
           else
-            gh release create "$TAG" "$APK_FILE" --latest --title "SecretNote v${VERSION}" --notes "$NOTES"
+            gh release create "$TAG" "$VERSIONED_APK" "$LATEST_APK" --latest --title "SecretNote v${VERSION}" --notes "$NOTES"
+          fi
+
+      - name: Sync remote.json in repository for in-app updater
+        run: |
+          VERSION="${{ steps.version.outputs.name }}"
+          BUILD_CODE="${{ steps.version.outputs.code }}"
+          REPO="${{ github.repository }}"
+          LATEST_URL="https://github.com/${REPO}/releases/latest/download/SecretNote-latest.apk"
+
+          cat > remote.json <<EOF
+          {
+            "latestVersion": "${VERSION}",
+            "latestVersionCode": ${BUILD_CODE},
+            "releaseNotes": "• SecretNote v${VERSION} (Build ${BUILD_CODE})\n• Encrypted Bangla/English link sharing with optional password lock\n• 3 dark themes (Crimson Ink, Obsidian Blue, AMOLED Ghost) & Eclipse Core Remote Control",
+            "apkUrl": "${LATEST_URL}",
+            "downloadUrl": "${LATEST_URL}"
+          }
+          EOF
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet remote.json; then
+            git add remote.json
+            git commit -m "chore: sync remote.json for SecretNote v${VERSION} (Build ${BUILD_CODE}) [skip ci]"
+            git push
           fi

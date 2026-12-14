@@ -7,6 +7,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.SecretNoteApp
 import com.example.ui.SecretNoteViewModel
 import com.example.ui.theme.SecretNoteTheme
@@ -25,10 +27,17 @@ class MainActivity : ComponentActivity() {
         handleIncomingIntent(intent)
 
         setContent {
-            SecretNoteTheme {
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            SecretNoteTheme(themeId = uiState.settings.themeId) {
                 SecretNoteApp(viewModel = viewModel)
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Throttled to once every 15 seconds inside EclipseRemoteManager
+        viewModel.refreshEclipseRemote(force = false)
     }
 
     override fun onNewIntent(intent: Intent) {
