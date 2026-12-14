@@ -1,0 +1,18 @@
+"secretnote": {
+  "maintenanceMode": false,
+  "maintenanceMessage": "SecretNote is undergoing quick maintenance. Please check back shortly.",
+  "banner": {
+    "enabled": false,
+    "title": "Welcome to SecretNote",
+    "message": "Share password-protected secret links in Bangla or English.",
+    "actionUrl": ""
+  },
+  "featureFlags": {
+    "enable_whatsapp_share": true,
+    "enable_password_lock": true
+  },
+  "remoteVars": {
+    "default_reader_url": "https://rahul-secretnote.netlify.app"
+  },
+  "dynamicModules": []
+}
