@@ -1,9 +1,9 @@
-{
-  "latestVersion": "1.8",
-  "latestVersionCode": 9,
-  "versionName": "1.8",
-  "versionCode": 9,
-  "releaseNotes": "• Migrated to @eclipse-lab-dev & new package ID (com.secret.note)\n• Permanent GitHub Pages web reader at https://eclipse-lab-dev.github.io/Secret-Note/",
-  "apkUrl": "https://github.com/eclipse-lab-dev/Secret-Note/releases/latest/download/SecretNote-latest.apk",
-  "downloadUrl": "https://github.com/eclipse-lab-dev/Secret-Note/releases/latest/download/SecretNote-latest.apk"
+"secretnote": {
+  "name": "GhostDrop",
+  "latestVersion": "1.9",
+  "latestVersionCode": 10,
+  "downloadUrl": "https://github.com/eclipse-lab-dev/Secret-Note/releases/latest/download/SecretNote-latest.apk",
+  "forceUpdate": false,
+  "maintenanceMode": false,
+  "announcement": ""
 }
