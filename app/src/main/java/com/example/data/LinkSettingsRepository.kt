@@ -29,7 +29,7 @@ enum class ShareLinkMode(val id: String) {
 data class LinkSettings(
     val mode: ShareLinkMode = ShareLinkMode.CUSTOM_URL,
     val appLinkUrl: String = SecretNoteCodec.DEFAULT_APP_BASE_URL,
-    val githubUsername: String = "debnathrahul18182112-lab",
+    val githubUsername: String = DEFAULT_GITHUB_USERNAME,
     val githubRepo: String = "Secret-Note",
     val customBaseUrl: String = DEFAULT_WEB_BASE_URL,
     val useBanglish: Boolean = true,
@@ -66,16 +66,30 @@ data class LinkSettings(
     }
 
     companion object {
-        const val LEGACY_BROKEN_NETLIFY_HOST = "sensational-lily-3290e3.netlify.app"
-        const val DEFAULT_WEB_BASE_URL = "https://debnathrahul18182112-lab.github.io/Secret-Note/"
+        const val DEFAULT_GITHUB_USERNAME = "eclipse-lab-dev"
+        private const val LEGACY_GITHUB_USERNAME = "debnathrahul18182112-lab"
+        private const val LEGACY_NETLIFY_HOST_SUFFIX = "netlify.app"
+        const val DEFAULT_WEB_BASE_URL = "https://eclipse-lab-dev.github.io/Secret-Note/"
 
         fun migrateLegacyUrl(raw: String?, fallback: String = DEFAULT_WEB_BASE_URL): String {
             val cleaned = raw?.trim()?.substringBefore('#').orEmpty()
             if (cleaned.isEmpty()) return fallback
-            if (cleaned.contains(LEGACY_BROKEN_NETLIFY_HOST, ignoreCase = true)) {
-                return DEFAULT_WEB_BASE_URL
+            if (
+                cleaned.contains(LEGACY_NETLIFY_HOST_SUFFIX, ignoreCase = true) ||
+                cleaned.contains(LEGACY_GITHUB_USERNAME, ignoreCase = true)
+            ) {
+                return fallback
             }
             return cleaned
+        }
+
+        fun migrateGithubUsername(raw: String?): String {
+            val cleaned = raw?.trim().orEmpty()
+            return if (cleaned.isEmpty() || cleaned.equals(LEGACY_GITHUB_USERNAME, ignoreCase = true)) {
+                DEFAULT_GITHUB_USERNAME
+            } else {
+                cleaned
+            }
         }
     }
 }
@@ -105,7 +119,7 @@ class LinkSettingsRepository(private val context: Context) {
         LinkSettings(
             mode = if (savedMode == null) ShareLinkMode.CUSTOM_URL else ShareLinkMode.fromId(savedMode),
             appLinkUrl = migratedAppLink,
-            githubUsername = prefs[Keys.GITHUB_USERNAME] ?: "debnathrahul18182112-lab",
+            githubUsername = LinkSettings.migrateGithubUsername(prefs[Keys.GITHUB_USERNAME]),
             githubRepo = prefs[Keys.GITHUB_REPO] ?: "Secret-Note",
             customBaseUrl = migratedCustomUrl,
             useBanglish = prefs[Keys.USE_BANGLISH] ?: true,
@@ -125,7 +139,7 @@ class LinkSettingsRepository(private val context: Context) {
                 raw = appLinkUrl,
                 fallback = SecretNoteCodec.DEFAULT_APP_BASE_URL
             )
-            prefs[Keys.GITHUB_USERNAME] = githubUsername.trim()
+            prefs[Keys.GITHUB_USERNAME] = LinkSettings.migrateGithubUsername(githubUsername)
             prefs[Keys.GITHUB_REPO] = githubRepo.trim().ifBlank { "Secret-Note" }
             prefs[Keys.CUSTOM_BASE_URL] = LinkSettings.DEFAULT_WEB_BASE_URL
         }

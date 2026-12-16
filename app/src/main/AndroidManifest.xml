@@ -54,17 +54,18 @@
                 <data android:scheme="secretnote" />
             </intent-filter>
 
-            <!-- Default Netlify Web Link Deep Link -->
+            <!-- Primary GitHub Pages Web Link Deep Link (eclipse-lab-dev) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
-                    android:host="sensational-lily-3290e3.netlify.app" />
+                    android:host="eclipse-lab-dev.github.io"
+                    android:pathPrefix="/Secret-Note" />
             </intent-filter>
 
-            <!-- GitHub Pages Web Link Deep Link -->
+            <!-- Secondary Fallback GitHub Pages Deep Link for legacy shared links -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

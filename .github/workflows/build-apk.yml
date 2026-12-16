@@ -39,8 +39,8 @@ jobs:
       - name: Read App Version from app/build.gradle.kts
         id: version
         run: |
-          VERSION_NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts || echo "1.7")
-          VERSION_CODE=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts || echo "8")
+          VERSION_NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts || echo "1.8")
+          VERSION_CODE=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts || echo "9")
           echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "Detected SecretNote v${VERSION_NAME} (Build ${VERSION_CODE})"
@@ -179,7 +179,7 @@ jobs:
           BUILD_CODE="${{ steps.version.outputs.code }}"
           REPO="${{ github.repository }}"
           LATEST_URL="https://github.com/${REPO}/releases/latest/download/SecretNote-latest.apk"
-          NOTES="• Eclipse Core Remote Control & Dynamic Labs\n• In-app silent APK downloader & seamless updater\n• Obsidian Blue & AMOLED Ghost animated dark themes\n• Standalone GitHub Pages web reader (works in any browser)"
+          NOTES="• Migrated to @eclipse-lab-dev & new package ID (com.secret.note)\n• Permanent GitHub Pages web reader at https://eclipse-lab-dev.github.io/Secret-Note/"
 
           cat > remote.json <<EOF
           {

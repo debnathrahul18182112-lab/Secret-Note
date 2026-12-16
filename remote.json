@@ -1,7 +1,7 @@
 {
-  "latestVersion": "1.7",
-  "latestVersionCode": 8,
-  "releaseNotes": "• Added Eclipse Core remote control, live banners & Dynamic Labs\n• Built-in silent in-app APK downloader & installer (no Chrome needed)\n• Added Obsidian Blue & AMOLED Ghost animated theme switcher\n• Added developer About card & Dual APK HikariDeck releases",
-  "apkUrl": "https://github.com/debnathrahul18182112-lab/Secret-Note/releases/latest/download/SecretNote-latest.apk",
-  "downloadUrl": "https://github.com/debnathrahul18182112-lab/Secret-Note/releases/latest/download/SecretNote-latest.apk"
+  "latestVersion": "1.8",
+  "latestVersionCode": 9,
+  "releaseNotes": "• Migrated to @eclipse-lab-dev & new package ID (com.secret.note)\n• Permanent GitHub Pages web reader at https://eclipse-lab-dev.github.io/Secret-Note/",
+  "apkUrl": "https://github.com/eclipse-lab-dev/Secret-Note/releases/latest/download/SecretNote-latest.apk",
+  "downloadUrl": "https://github.com/eclipse-lab-dev/Secret-Note/releases/latest/download/SecretNote-latest.apk"
 }

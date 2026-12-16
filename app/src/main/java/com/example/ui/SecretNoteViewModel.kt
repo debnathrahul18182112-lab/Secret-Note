@@ -61,7 +61,7 @@ data class SecretNoteUiState(
     val settings: LinkSettings = LinkSettings(),
     val draftMode: ShareLinkMode = ShareLinkMode.CUSTOM_URL,
     val draftAppLinkUrl: String = SecretNoteCodec.DEFAULT_APP_BASE_URL,
-    val draftGithubUser: String = "debnathrahul18182112-lab",
+    val draftGithubUser: String = LinkSettings.DEFAULT_GITHUB_USERNAME,
     val draftGithubRepo: String = "Secret-Note",
     val draftCustomUrl: String = LinkSettings.DEFAULT_WEB_BASE_URL,
     val settingsSavedBanner: Boolean = false,

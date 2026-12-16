@@ -114,8 +114,8 @@ class EclipseRemoteManager(context: Context) {
         private const val USER_AGENT = "EclipseCore-Android"
 
         private const val PRIMARY_CONFIG_URL =
-            "https://api.github.com/repos/debnathrahul18182112-lab/Hikari-Deck/contents/remote-control/apps-config.json"
+            "https://api.github.com/repos/eclipse-lab-dev/Hikari-Deck/contents/remote-control/apps-config.json"
         private const val FALLBACK_CONFIG_BASE_URL =
-            "https://raw.githubusercontent.com/debnathrahul18182112-lab/Hikari-Deck/main/remote-control/apps-config.json"
+            "https://raw.githubusercontent.com/eclipse-lab-dev/Hikari-Deck/main/remote-control/apps-config.json"
     }
 }

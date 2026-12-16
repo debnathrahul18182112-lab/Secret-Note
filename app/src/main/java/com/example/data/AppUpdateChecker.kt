@@ -38,7 +38,7 @@ sealed interface UpdateCheckState {
 }
 
 object AppUpdateChecker {
-    private const val GITHUB_OWNER = "debnathrahul18182112-lab"
+    private const val GITHUB_OWNER = "eclipse-lab-dev"
     private const val GITHUB_REPO = "Secret-Note"
     private const val USER_AGENT = "SecretNote-Android-Updater"
     private const val TIMEOUT_MS = 8000

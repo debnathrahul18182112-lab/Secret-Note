@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">SecretNote</string>
     <string name="app_tagline">by Rahul Debnath</string>
-    <string name="creator_credit">Built by Rahul Debnath • @debnathrahul18182112-lab</string>
+    <string name="creator_credit">Built by Rahul Debnath • @eclipse-lab-dev</string>
     <string name="badge_no_server">No Server • Private</string>
 
     <!-- Navigation -->
