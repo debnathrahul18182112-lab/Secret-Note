@@ -1,6 +1,8 @@
 {
   "latestVersion": "1.8",
   "latestVersionCode": 9,
+  "versionName": "1.8",
+  "versionCode": 9,
   "releaseNotes": "• Migrated to @eclipse-lab-dev & new package ID (com.secret.note)\n• Permanent GitHub Pages web reader at https://eclipse-lab-dev.github.io/Secret-Note/",
   "apkUrl": "https://github.com/eclipse-lab-dev/Secret-Note/releases/latest/download/SecretNote-latest.apk",
   "downloadUrl": "https://github.com/eclipse-lab-dev/Secret-Note/releases/latest/download/SecretNote-latest.apk"
