@@ -5,11 +5,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AppUpdateChecker
 import com.example.data.DecodeLinkResult
+import com.example.data.LinkSettings
+import com.example.data.LinkSettingsRepository
 import com.example.data.RemoteUpdateInfo
 import com.example.data.SecretNoteCodec
-import com.example.data.SecretNotePreferences
-import com.example.data.SecretNoteSettings
 import com.example.data.SecretPayload
+import com.example.data.ShareLinkMode
 import com.example.data.UnlockResult
 import com.example.data.UpdateCheckState
 import com.example.eclipse.EclipseAppConfig
@@ -23,8 +24,9 @@ import kotlinx.coroutines.launch
 
 enum class SecretNoteTab {
     CREATE,
-    READ,
-    SETTINGS
+    OPEN,
+    WEB_APP,
+    LINK_HUB
 }
 
 sealed interface OpenMessageState {
@@ -52,56 +54,80 @@ data class SecretNoteUiState(
     val generatedPayload: String? = null,
     val generatedLink: String? = null,
     val generatedHasPassword: Boolean = false,
-    // Read tab state
+    // Open tab state
     val linkInput: String = "",
     val openState: OpenMessageState = OpenMessageState.Idle,
-    // Preferences & Settings draft state
-    val settings: SecretNoteSettings = SecretNoteSettings(),
-    val draftWebReaderUrl: String = SecretNoteSettings.DEFAULT_WEB_READER_URL,
+    // Persisted DataStore settings + draft inputs for Link Hub
+    val settings: LinkSettings = LinkSettings(),
+    val draftMode: ShareLinkMode = ShareLinkMode.CUSTOM_URL,
+    val draftAppLinkUrl: String = SecretNoteCodec.DEFAULT_APP_BASE_URL,
+    val draftGithubUser: String = "debnathrahul18182112-lab",
+    val draftGithubRepo: String = "Secret-Note",
+    val draftCustomUrl: String = LinkSettings.DEFAULT_WEB_BASE_URL,
     val settingsSavedBanner: Boolean = false,
-    // Eclipse Core Remote Control state
+    // Eclipse Core Remote Control
     val eclipseConfig: EclipseAppConfig = EclipseAppConfig(),
     val isRefreshingRemote: Boolean = false,
     val remoteBannerDismissed: Boolean = false,
-    // In-app silent updater state
+    // In-app silent APK downloader & updater
     val updateState: UpdateCheckState = UpdateCheckState.Idle,
-    val updateBannerDismissed: Boolean = false
+    val showUpdateDialog: Boolean = false
 ) {
     val activeBaseUrl: String
-        get() = settings.resolveEffectiveBaseUrl(eclipseConfig.remoteWebReaderUrl())
+        get() = settings.resolveBaseUrl(eclipseConfig.remoteDefaultWebReaderUrl())
 
-    val isUsingRemoteWebReaderUrl: Boolean
-        get() = !settings.hasUserCustomUrl && !eclipseConfig.remoteWebReaderUrl().isNullOrBlank()
+    val previewDraftBaseUrl: String
+        get() = LinkSettings(
+            mode = draftMode,
+            appLinkUrl = draftAppLinkUrl,
+            githubUsername = draftGithubUser,
+            githubRepo = draftGithubRepo,
+            customBaseUrl = LinkSettings.DEFAULT_WEB_BASE_URL,
+            useBanglish = settings.useBanglish,
+            themeId = settings.themeId
+        ).resolveBaseUrl(eclipseConfig.remoteDefaultWebReaderUrl())
 }
 
 class SecretNoteViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val preferences = SecretNotePreferences(application.applicationContext)
+    private val repository = LinkSettingsRepository(application.applicationContext)
     private val eclipseRemoteManager = EclipseRemoteManager(application.applicationContext)
 
     private val _uiState = MutableStateFlow(
-        SecretNoteUiState(
-            settings = preferences.settings.value,
-            draftWebReaderUrl = preferences.settings.value.baseWebReaderUrl,
-            eclipseConfig = eclipseRemoteManager.config.value
-        )
+        SecretNoteUiState(eclipseConfig = eclipseRemoteManager.config.value)
     )
     val uiState: StateFlow<SecretNoteUiState> = _uiState.asStateFlow()
 
+    private var hasInitializedDrafts = false
+
+    @Volatile
+    private var lastAutoUpdateCheckMs: Long = 0L
+
     init {
         viewModelScope.launch {
-            preferences.settings.collect { savedSettings ->
+            repository.settingsFlow.collect { savedSettings ->
                 _uiState.update { current ->
-                    val effectiveBase = savedSettings.resolveEffectiveBaseUrl(
-                        current.eclipseConfig.remoteWebReaderUrl()
-                    )
-                    val refreshedLink = current.generatedPayload?.let { payload ->
-                        SecretNoteCodec.buildShareLink(effectiveBase, payload)
+                    val remoteUrl = current.eclipseConfig.remoteDefaultWebReaderUrl()
+                    val updatedLink = current.generatedPayload?.let { payload ->
+                        SecretNoteCodec.buildShareLink(savedSettings.resolveBaseUrl(remoteUrl), payload)
                     }
-                    current.copy(
-                        settings = savedSettings,
-                        generatedLink = refreshedLink
-                    )
+                    if (!hasInitializedDrafts) {
+                        hasInitializedDrafts = true
+                        current.copy(
+                            settings = savedSettings,
+                            draftMode = savedSettings.mode,
+                            draftAppLinkUrl = savedSettings.appLinkUrl,
+                            draftGithubUser = savedSettings.githubUsername,
+                            draftGithubRepo = savedSettings.githubRepo,
+                            draftCustomUrl = LinkSettings.DEFAULT_WEB_BASE_URL,
+                            generatedLink = updatedLink
+                        )
+                    } else {
+                        current.copy(
+                            settings = savedSettings,
+                            generatedLink = updatedLink
+                        )
+                    }
                 }
             }
         }
@@ -109,16 +135,16 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             eclipseRemoteManager.config.collect { remoteConfig ->
                 _uiState.update { current ->
-                    val effectiveBase = current.settings.resolveEffectiveBaseUrl(
-                        remoteConfig.remoteWebReaderUrl()
-                    )
-                    val refreshedLink = current.generatedPayload?.let { payload ->
-                        SecretNoteCodec.buildShareLink(effectiveBase, payload)
-                    }
                     val bannerChanged = remoteConfig.banner != current.eclipseConfig.banner
+                    val updatedLink = current.generatedPayload?.let { payload ->
+                        SecretNoteCodec.buildShareLink(
+                            current.settings.resolveBaseUrl(remoteConfig.remoteDefaultWebReaderUrl()),
+                            payload
+                        )
+                    }
                     current.copy(
                         eclipseConfig = remoteConfig,
-                        generatedLink = refreshedLink,
+                        generatedLink = updatedLink,
                         remoteBannerDismissed = if (bannerChanged) false else current.remoteBannerDismissed
                     )
                 }
@@ -135,7 +161,18 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
         checkForAppUpdate(silent = true)
     }
 
-    // --- Eclipse Core Remote Control ---
+    fun onAppResume() {
+        // 1. Throttled Eclipse Core remote refresh (15s cooldown in EclipseRemoteManager)
+        refreshEclipseRemote(force = false)
+
+        // 2. Throttled non-blocking auto update check (30-minute cooldown)
+        val now = System.currentTimeMillis()
+        if ((now - lastAutoUpdateCheckMs) >= UPDATE_RESUME_COOLDOWN_MS) {
+            checkForAppUpdate(silent = true)
+        }
+    }
+
+    // --- Eclipse Core Remote Control & Labs ---
 
     fun refreshEclipseRemote(force: Boolean = false) {
         viewModelScope.launch {
@@ -157,77 +194,48 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.update { it.copy(showLabsScreen = false) }
     }
 
-    // --- Navigation ---
-
-    fun selectTab(tab: SecretNoteTab) {
-        _uiState.update {
-            it.copy(
-                activeTab = tab,
-                showLabsScreen = false,
-                settingsSavedBanner = false
-            )
-        }
-    }
-
-    // --- Theme & Settings ---
-
-    fun selectTheme(themeId: AppThemeId) {
-        preferences.setTheme(themeId)
-    }
-
-    fun updateDraftWebReaderUrl(value: String) {
-        _uiState.update {
-            it.copy(
-                draftWebReaderUrl = value,
-                settingsSavedBanner = false
-            )
-        }
-    }
-
-    fun saveWebReaderUrl() {
-        val currentDraft = _uiState.value.draftWebReaderUrl
-        preferences.saveBaseWebReaderUrl(currentDraft)
-        _uiState.update {
-            it.copy(
-                draftWebReaderUrl = preferences.settings.value.baseWebReaderUrl,
-                settingsSavedBanner = true
-            )
-        }
-    }
-
-    fun resetWebReaderUrl() {
-        preferences.resetBaseWebReaderUrl()
-        _uiState.update {
-            it.copy(
-                draftWebReaderUrl = SecretNoteSettings.DEFAULT_WEB_READER_URL,
-                settingsSavedBanner = true
-            )
-        }
-    }
-
-    // --- In-App Silent APK Updater ---
+    // --- In-App Silent APK Downloader & Updater ---
 
     fun checkForAppUpdate(silent: Boolean = false) {
-        if (_uiState.value.updateState is UpdateCheckState.Downloading) return
+        val currentState = _uiState.value.updateState
+        if (currentState is UpdateCheckState.Downloading || currentState is UpdateCheckState.Checking) return
+
+        lastAutoUpdateCheckMs = System.currentTimeMillis()
         viewModelScope.launch {
             if (!silent) {
                 _uiState.update {
-                    it.copy(
-                        updateState = UpdateCheckState.Checking,
-                        updateBannerDismissed = false
-                    )
+                    it.copy(updateState = UpdateCheckState.Checking)
                 }
             }
             val result = AppUpdateChecker.checkForUpdate()
             _uiState.update { current ->
-                val resolved = if (silent && result !is UpdateCheckState.UpdateAvailable) {
-                    UpdateCheckState.Idle
-                } else {
-                    result
+                when {
+                    result is UpdateCheckState.UpdateAvailable -> {
+                        current.copy(
+                            updateState = result,
+                            showUpdateDialog = true
+                        )
+                    }
+                    silent -> current.copy(updateState = UpdateCheckState.Idle)
+                    else -> current.copy(updateState = result)
                 }
-                current.copy(updateState = resolved)
             }
         }
+    }
+
+    fun openUpdateDialog() {
+        val state = _uiState.value.updateState
+        if (state is UpdateCheckState.UpdateAvailable ||
+            state is UpdateCheckState.Downloading ||
+            state is UpdateCheckState.ReadyToInstall
+        ) {
+            _uiState.update { it.copy(showUpdateDialog = true) }
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        if (_uiState.value.updateState is UpdateCheckState.Downloading) return
+        _uiState.update { it.copy(showUpdateDialog = false) }
     }
 
     fun downloadUpdateApk(info: RemoteUpdateInfo) {
@@ -235,6 +243,7 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
+                    showUpdateDialog = true,
                     updateState = UpdateCheckState.Downloading(
                         info = info,
                         progressPercent = 0,
@@ -262,10 +271,12 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
                     }
                 }
             }
+
             result.fold(
                 onSuccess = { apkFile ->
                     _uiState.update {
                         it.copy(
+                            showUpdateDialog = true,
                             updateState = UpdateCheckState.ReadyToInstall(
                                 info = info,
                                 apkFilePath = apkFile.absolutePath
@@ -276,6 +287,7 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
                 onFailure = { err ->
                     _uiState.update {
                         it.copy(
+                            showUpdateDialog = false,
                             updateState = UpdateCheckState.Error(
                                 err.message ?: "Failed to download APK update"
                             )
@@ -286,8 +298,29 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun dismissUpdateBanner() {
-        _uiState.update { it.copy(updateBannerDismissed = true) }
+    // --- Navigation & Preferences ---
+
+    fun selectTab(tab: SecretNoteTab) {
+        _uiState.update {
+            it.copy(
+                activeTab = tab,
+                showLabsScreen = false,
+                settingsSavedBanner = false
+            )
+        }
+    }
+
+    fun toggleLanguage() {
+        val nextValue = !_uiState.value.settings.useBanglish
+        viewModelScope.launch {
+            repository.setUseBanglish(nextValue)
+        }
+    }
+
+    fun selectTheme(themeId: AppThemeId) {
+        viewModelScope.launch {
+            repository.setThemeId(themeId)
+        }
     }
 
     // --- Create Tab Actions ---
@@ -342,10 +375,10 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
 
     fun previewGeneratedLink() {
         val link = _uiState.value.generatedLink ?: return
-        decodeAndOpen(link, switchToReadTab = true)
+        decodeAndOpen(link, switchToOpenTab = true)
     }
 
-    // --- Read / Decode Tab Actions ---
+    // --- Open / Decode Tab Actions ---
 
     fun updateLinkInput(value: String) {
         _uiState.update {
@@ -357,20 +390,20 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun decodeCurrentInput() {
-        decodeAndOpen(_uiState.value.linkInput, switchToReadTab = false)
+        decodeAndOpen(_uiState.value.linkInput, switchToOpenTab = false)
     }
 
     fun handleIncomingSharedOrDeepLink(rawContent: String) {
         if (rawContent.isBlank()) return
-        decodeAndOpen(rawContent, switchToReadTab = true)
+        decodeAndOpen(rawContent, switchToOpenTab = true)
     }
 
-    private fun decodeAndOpen(rawInput: String, switchToReadTab: Boolean) {
+    private fun decodeAndOpen(rawInput: String, switchToOpenTab: Boolean) {
         when (val result = SecretNoteCodec.decodeLink(rawInput)) {
             is DecodeLinkResult.Invalid -> {
                 _uiState.update {
                     it.copy(
-                        activeTab = if (switchToReadTab) SecretNoteTab.READ else it.activeTab,
+                        activeTab = if (switchToOpenTab) SecretNoteTab.OPEN else it.activeTab,
                         showLabsScreen = false,
                         linkInput = rawInput,
                         openState = OpenMessageState.InvalidLink
@@ -388,7 +421,7 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
                 }
                 _uiState.update {
                     it.copy(
-                        activeTab = if (switchToReadTab) SecretNoteTab.READ else it.activeTab,
+                        activeTab = if (switchToOpenTab) SecretNoteTab.OPEN else it.activeTab,
                         showLabsScreen = false,
                         linkInput = rawInput,
                         openState = nextOpenState
@@ -456,5 +489,44 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
                 openState = OpenMessageState.Idle
             )
         }
+    }
+
+    // --- Link Hub / Settings Actions ---
+
+    fun updateDraftMode(mode: ShareLinkMode) {
+        _uiState.update { it.copy(draftMode = mode, settingsSavedBanner = false) }
+    }
+
+    fun updateDraftGithubUser(value: String) {
+        _uiState.update { it.copy(draftGithubUser = value, settingsSavedBanner = false) }
+    }
+
+    fun updateDraftGithubRepo(value: String) {
+        _uiState.update { it.copy(draftGithubRepo = value, settingsSavedBanner = false) }
+    }
+
+    fun updateDraftAppLinkUrl(value: String) {
+        _uiState.update { it.copy(draftAppLinkUrl = value, settingsSavedBanner = false) }
+    }
+
+    fun updateDraftCustomUrl(value: String) {
+        // Default Link is permanently locked to DEFAULT_WEB_BASE_URL
+    }
+
+    fun saveLinkSettings() {
+        val current = _uiState.value
+        viewModelScope.launch {
+            repository.saveLinkConfig(
+                mode = current.draftMode,
+                appLinkUrl = current.draftAppLinkUrl,
+                githubUsername = current.draftGithubUser,
+                githubRepo = current.draftGithubRepo
+            )
+            _uiState.update { it.copy(settingsSavedBanner = true) }
+        }
+    }
+
+    companion object {
+        private const val UPDATE_RESUME_COOLDOWN_MS = 30L * 60L * 1000L // 30 minutes
     }
 }

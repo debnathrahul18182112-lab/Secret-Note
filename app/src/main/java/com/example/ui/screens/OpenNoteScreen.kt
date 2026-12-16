@@ -91,6 +91,7 @@ fun OpenNoteScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val useBanglish = uiState.settings.useBanglish
     val colorScheme = MaterialTheme.colorScheme
     val extended = LocalSecretNoteColors.current
 
@@ -115,12 +116,14 @@ fun OpenNoteScreen(
             GlassCard {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = stringResource(R.string.read_title),
+                        text = stringResource(R.string.open_title),
                         style = MaterialTheme.typography.titleMedium,
                         color = colorScheme.onSurface
                     )
                     Text(
-                        text = stringResource(R.string.read_subtitle),
+                        text = stringResource(
+                            if (useBanglish) R.string.open_subtitle_banglish else R.string.open_subtitle_english
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurfaceVariant
                     )
@@ -134,7 +137,7 @@ fun OpenNoteScreen(
                         .testTag("open_link_input_field"),
                     placeholder = {
                         Text(
-                            text = stringResource(R.string.read_input_hint),
+                            text = stringResource(R.string.hint_paste_link),
                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMono),
                             color = colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
                         )
@@ -155,7 +158,9 @@ fun OpenNoteScreen(
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
-                                    text = stringResource(R.string.read_error_invalid),
+                                    text = stringResource(
+                                        if (useBanglish) R.string.error_invalid_link_banglish else R.string.error_invalid_link_english
+                                    ),
                                     color = extended.roseLight
                                 )
                             }
@@ -214,7 +219,7 @@ fun OpenNoteScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = stringResource(R.string.btn_decode),
+                            text = stringResource(R.string.btn_open_secret),
                             style = MaterialTheme.typography.labelLarge
                         )
                     }
@@ -231,7 +236,7 @@ fun OpenNoteScreen(
                 is OpenMessageState.Idle,
                 is OpenMessageState.InvalidLink -> {
                     GlassCard(
-                        containerColor = extended.inputSurface.copy(alpha = 0.78f),
+                        containerColor = extended.inputSurface,
                         borderColor = extended.glassBorder
                     ) {
                         Row(
@@ -254,12 +259,16 @@ fun OpenNoteScreen(
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(
-                                    text = stringResource(R.string.read_tip_title),
+                                    text = if (useBanglish) "Direct Share Support" else "Direct Share & Deep Link Ready",
                                     style = MaterialTheme.typography.titleSmall,
                                     color = colorScheme.onSurface
                                 )
                                 Text(
-                                    text = stringResource(R.string.read_tip_body),
+                                    text = if (useBanglish) {
+                                        "WhatsApp theke kono SecretNote link share korle ba secretnote:// link tap korle ekhane direct khule jabe."
+                                    } else {
+                                        "Share any SecretNote link from WhatsApp directly to this app, or tap a secretnote:// link to open it instantly."
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colorScheme.onSurfaceVariant
                                 )
@@ -271,6 +280,7 @@ fun OpenNoteScreen(
                 is OpenMessageState.Locked -> {
                     LockedVaultCard(
                         state = state,
+                        useBanglish = useBanglish,
                         fieldColors = fieldColors,
                         onPasswordChange = onUnlockPasswordChange,
                         onUnlockClick = onAttemptUnlock,
@@ -297,6 +307,7 @@ fun OpenNoteScreen(
 @Composable
 private fun LockedVaultCard(
     state: OpenMessageState.Locked,
+    useBanglish: Boolean,
     fieldColors: TextFieldColors,
     onPasswordChange: (String) -> Unit,
     onUnlockClick: () -> Unit,
@@ -332,13 +343,17 @@ private fun LockedVaultCard(
                 )
             }
             Text(
-                text = stringResource(R.string.locked_title),
+                text = stringResource(
+                    if (useBanglish) R.string.locked_title_banglish else R.string.locked_title_english
+                ),
                 style = MaterialTheme.typography.titleMedium,
                 color = extended.amberLight,
                 textAlign = TextAlign.Center
             )
             Text(
-                text = stringResource(R.string.locked_subtitle),
+                text = stringResource(
+                    if (useBanglish) R.string.locked_subtitle_banglish else R.string.locked_subtitle_english
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -355,7 +370,9 @@ private fun LockedVaultCard(
             isError = state.showWrongPasswordError,
             placeholder = {
                 Text(
-                    text = stringResource(R.string.locked_password_hint),
+                    text = stringResource(
+                        if (useBanglish) R.string.hint_unlock_password_banglish else R.string.hint_unlock_password_english
+                    ),
                     color = colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                 )
             },
@@ -397,7 +414,9 @@ private fun LockedVaultCard(
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
-                    text = stringResource(R.string.locked_error_wrong_password),
+                    text = stringResource(
+                        if (useBanglish) R.string.error_wrong_password_banglish else R.string.error_wrong_password_english
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = extended.roseLight
                 )
@@ -435,7 +454,7 @@ private fun LockedVaultCard(
                 .testTag("cancel_unlock_button")
         ) {
             Text(
-                text = stringResource(R.string.btn_clear_lock),
+                text = stringResource(R.string.btn_close_message),
                 color = colorScheme.onSurfaceVariant
             )
         }
@@ -478,7 +497,7 @@ private fun DecodedMessageCard(
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
-                    text = stringResource(R.string.decoded_badge).uppercase(),
+                    text = stringResource(R.string.read_badge).uppercase(),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = extended.primaryBright
@@ -513,7 +532,7 @@ private fun DecodedMessageCard(
                 )
                 Spacer(modifier = Modifier.width(5.dp))
                 Text(
-                    text = stringResource(if (copiedFeedback) R.string.btn_copied else R.string.btn_copy_message),
+                    text = stringResource(if (copiedFeedback) R.string.btn_copied else R.string.btn_copy_text),
                     style = MaterialTheme.typography.labelMedium,
                     color = if (copiedFeedback) extended.emerald else colorScheme.onSurfaceVariant
                 )
@@ -557,7 +576,7 @@ private fun DecodedMessageCard(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = stringResource(R.string.btn_lock_clear),
+                    text = stringResource(R.string.btn_close_message),
                     style = MaterialTheme.typography.labelMedium
                 )
             }
@@ -581,7 +600,7 @@ private fun DecodedMessageCard(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = stringResource(R.string.btn_write_reply),
+                    text = stringResource(R.string.btn_write_new),
                     style = MaterialTheme.typography.labelMedium
                 )
             }

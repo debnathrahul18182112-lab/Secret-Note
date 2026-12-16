@@ -78,6 +78,7 @@ import com.example.R
 import com.example.eclipse.RemoteBannerCard
 import com.example.ui.SecretNoteUiState
 import com.example.ui.components.GlassCard
+import com.example.ui.components.NoServerBadge
 import com.example.ui.theme.JetBrainsMono
 import com.example.ui.theme.LocalSecretNoteColors
 import kotlinx.coroutines.delay
@@ -90,11 +91,12 @@ fun CreateNoteScreen(
     onClearForm: () -> Unit,
     onGenerateLink: () -> Unit,
     onPreviewLink: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenLinkHub: () -> Unit,
     onDismissRemoteBanner: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val useBanglish = uiState.settings.useBanglish
     val colorScheme = MaterialTheme.colorScheme
     val extended = LocalSecretNoteColors.current
     var passwordVisible by remember { mutableStateOf(false) }
@@ -124,7 +126,7 @@ fun CreateNoteScreen(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Eclipse Core Live Remote Banner (when enabled)
+        // Eclipse Core Remote Banner Card at the top of Home screen when enabled
         AnimatedVisibility(
             visible = uiState.eclipseConfig.banner.enabled && !uiState.remoteBannerDismissed
         ) {
@@ -134,42 +136,42 @@ fun CreateNoteScreen(
             )
         }
 
-        // Active Web Reader Target Pill
-        Surface(
-            shape = CircleShape,
-            color = extended.inputSurface,
-            border = BorderStroke(1.dp, extended.glassBorder),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(CircleShape)
-                .testTag("active_base_url_chip")
-                .clickable(onClick = onOpenSettings)
+        // Active Link Target Pill + Privacy Badge
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            NoServerBadge()
+
+            Surface(
+                shape = CircleShape,
+                color = extended.inputSurface,
+                border = BorderStroke(1.dp, extended.glassBorder),
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .testTag("active_base_url_chip")
+                    .clickable(onClick = onOpenLinkHub)
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Public,
-                    contentDescription = null,
-                    tint = extended.emerald,
-                    modifier = Modifier.size(15.dp)
-                )
-                Text(
-                    text = uiState.activeBaseUrl,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = if (uiState.isUsingRemoteWebReaderUrl) "REMOTE" else "EDIT",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = extended.primaryBright
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Public,
+                        contentDescription = null,
+                        tint = extended.emerald,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text = uiState.settings.shortLabel(useBanglish),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
 
@@ -181,7 +183,9 @@ fun CreateNoteScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(R.string.create_section_title),
+                    text = stringResource(
+                        if (useBanglish) R.string.label_message_banglish else R.string.label_message_english
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                     color = colorScheme.onSurface
                 )
@@ -220,7 +224,9 @@ fun CreateNoteScreen(
                     .testTag("message_input_field"),
                 placeholder = {
                     Text(
-                        text = stringResource(R.string.create_message_hint),
+                        text = stringResource(
+                            if (useBanglish) R.string.hint_message_banglish else R.string.hint_message_english
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
@@ -231,7 +237,9 @@ fun CreateNoteScreen(
                 supportingText = if (uiState.showCreateEmptyError) {
                     {
                         Text(
-                            text = stringResource(R.string.create_error_empty),
+                            text = stringResource(
+                                if (useBanglish) R.string.error_empty_message_banglish else R.string.error_empty_message_english
+                            ),
                             color = extended.roseLight
                         )
                     }
@@ -240,8 +248,8 @@ fun CreateNoteScreen(
                 colors = fieldColors
             )
 
-            // Optional Password / PIN Section
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Optional Password Section
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -249,12 +257,16 @@ fun CreateNoteScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = stringResource(R.string.create_password_title),
+                            text = stringResource(
+                                if (useBanglish) R.string.label_password_banglish else R.string.label_password_english
+                            ),
                             style = MaterialTheme.typography.titleSmall,
                             color = colorScheme.onSurface
                         )
                         Text(
-                            text = stringResource(R.string.create_password_subtitle),
+                            text = stringResource(
+                                if (useBanglish) R.string.label_password_sub_banglish else R.string.label_password_sub_english
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onSurfaceVariant
                         )
@@ -298,7 +310,9 @@ fun CreateNoteScreen(
                     singleLine = true,
                     placeholder = {
                         Text(
-                            text = stringResource(R.string.create_password_hint),
+                            text = stringResource(
+                                if (useBanglish) R.string.hint_password_banglish else R.string.hint_password_english
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                         )
@@ -371,7 +385,7 @@ fun CreateNoteScreen(
             exit = fadeOut()
         ) {
             val link = uiState.generatedLink.orEmpty()
-            val sharePrefix = stringResource(R.string.share_message_prefix)
+            val whatsAppPrefix = stringResource(R.string.whatsapp_share_prefix)
 
             GlassCard(
                 borderColor = extended.emerald.copy(alpha = 0.45f)
@@ -387,13 +401,15 @@ fun CreateNoteScreen(
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
-                        text = stringResource(R.string.status_link_ready),
+                        text = stringResource(
+                            if (useBanglish) R.string.status_link_ready_banglish else R.string.status_link_ready_english
+                        ),
                         style = MaterialTheme.typography.titleSmall,
                         color = extended.emerald
                     )
                 }
 
-                // Monospace Link Preview + One-Tap Copy Button
+                // Monospace Link Box + Copy Button
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -445,7 +461,9 @@ fun CreateNoteScreen(
 
                 // Direct WhatsApp Share CTA
                 Button(
-                    onClick = { shareOnWhatsApp(context, "$sharePrefix$link") },
+                    onClick = {
+                        shareOnWhatsApp(context, "$whatsAppPrefix$link")
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp)
@@ -470,13 +488,15 @@ fun CreateNoteScreen(
 
                 HorizontalDivider(color = extended.glassBorder)
 
-                // Secondary Actions: Android Share Sheet & In-App Test Decode
+                // Secondary Actions: Share Anywhere & Test Open inside App
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     OutlinedButton(
-                        onClick = { sharePlainText(context, "$sharePrefix$link", "Share SecretNote Link") },
+                        onClick = {
+                            sharePlainText(context, "$whatsAppPrefix$link", "Share SecretNote Link")
+                        },
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
@@ -491,7 +511,7 @@ fun CreateNoteScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = stringResource(R.string.btn_share_sheet),
+                            text = stringResource(R.string.btn_share_more),
                             style = MaterialTheme.typography.labelMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis

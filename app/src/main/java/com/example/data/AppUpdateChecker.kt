@@ -39,13 +39,15 @@ sealed interface UpdateCheckState {
 
 object AppUpdateChecker {
     private const val GITHUB_OWNER = "debnathrahul18182112-lab"
-    private const val GITHUB_REPO = "SecretNote"
+    private const val GITHUB_REPO = "Secret-Note"
     private const val USER_AGENT = "SecretNote-Android-Updater"
     private const val TIMEOUT_MS = 8000
 
     private val REMOTE_JSON_URLS = listOf(
         "https://raw.githubusercontent.com/$GITHUB_OWNER/$GITHUB_REPO/main/remote.json",
-        "https://raw.githubusercontent.com/$GITHUB_OWNER/$GITHUB_REPO/master/remote.json"
+        "https://raw.githubusercontent.com/$GITHUB_OWNER/$GITHUB_REPO/master/remote.json",
+        "https://raw.githubusercontent.com/$GITHUB_OWNER/$GITHUB_REPO/main/remote-config.json",
+        "https://raw.githubusercontent.com/$GITHUB_OWNER/$GITHUB_REPO/master/remote-config.json"
     )
 
     private const val RELEASES_LATEST_API_URL =
@@ -57,7 +59,7 @@ object AppUpdateChecker {
     suspend fun checkForUpdate(): UpdateCheckState = withContext(Dispatchers.IO) {
         var lastError = "Unable to reach update server"
 
-        // 1. Primary: Fetch repo-root remote.json
+        // 1. Primary: remote.json -> fallback remote-config.json
         for (urlString in REMOTE_JSON_URLS) {
             try {
                 val jsonText = fetchText("$urlString?t=${System.currentTimeMillis()}")
@@ -100,7 +102,8 @@ object AppUpdateChecker {
     }
 
     /**
-     * Silently downloads the update APK into app cache/updates/ so no external browser is needed.
+     * Silently downloads the update APK directly into cacheDir/updates/SecretNote-update.apk
+     * with live MB / MB progress reporting — never opens Chrome.
      */
     suspend fun downloadApkSilently(
         context: Context,
@@ -122,7 +125,7 @@ object AppUpdateChecker {
                 val totalBytes = connection.contentLengthLong
                 val totalMb = if (totalBytes > 0) totalBytes / (1024f * 1024f) else 0f
                 var downloadedBytes = 0L
-                var lastReportedPercent = -1
+                var lastReportTimeMs = 0L
 
                 connection.inputStream.use { input ->
                     FileOutputStream(targetFile).use { output ->
@@ -132,13 +135,14 @@ object AppUpdateChecker {
                             if (read == -1) break
                             output.write(buffer, 0, read)
                             downloadedBytes += read
-                            val percent = if (totalBytes > 0) {
-                                ((downloadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 100)
-                            } else {
-                                0
-                            }
-                            if (percent != lastReportedPercent) {
-                                lastReportedPercent = percent
+                            val now = System.currentTimeMillis()
+                            if (now - lastReportTimeMs >= 80L) {
+                                lastReportTimeMs = now
+                                val percent = if (totalBytes > 0) {
+                                    ((downloadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 100)
+                                } else {
+                                    0
+                                }
                                 onProgress(
                                     percent,
                                     downloadedBytes / (1024f * 1024f),
@@ -154,7 +158,8 @@ object AppUpdateChecker {
                     throw IllegalStateException("Downloaded APK file is empty")
                 }
 
-                onProgress(100, targetFile.length() / (1024f * 1024f), targetFile.length() / (1024f * 1024f))
+                val finalMb = targetFile.length() / (1024f * 1024f)
+                onProgress(100, finalMb, if (totalMb > 0f) totalMb else finalMb)
                 targetFile
             } finally {
                 connection.disconnect()
@@ -163,7 +168,7 @@ object AppUpdateChecker {
     }
 
     /**
-     * Builds the system Package Installer intent backed by FileProvider.
+     * Launches Android's system Package Installer via FileProvider (no browser needed).
      */
     fun buildInstallIntent(context: Context, apkFile: File): Intent {
         val contentUri = FileProvider.getUriForFile(
@@ -284,7 +289,6 @@ object AppUpdateChecker {
                 }
             }
 
-            // Try to extract Build number from release body if formatted like "(Build 2)"
             val buildMatch = Regex("Build\\s+(\\d+)", RegexOption.IGNORE_CASE).find(body)
             val parsedBuildCode = buildMatch?.groupValues?.getOrNull(1)?.toIntOrNull() ?: -1
 

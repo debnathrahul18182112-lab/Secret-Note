@@ -12,7 +12,7 @@ data class EclipseBanner(
     val actionUrl: String = ""
 )
 
-data class EclipseDynamicModule(
+data class EclipseLabModule(
     val id: String,
     val title: String,
     val subtitle: String = "",
@@ -24,32 +24,44 @@ data class EclipseDynamicModule(
 )
 
 data class EclipseAppConfig(
-    val maintenanceMode: Boolean = false,
+    val maintenance: Boolean = false,
     val maintenanceMessage: String = "",
     val banner: EclipseBanner = EclipseBanner(),
     val featureFlags: Map<String, Boolean> = emptyMap(),
     val remoteVars: Map<String, String> = emptyMap(),
-    val dynamicModules: List<EclipseDynamicModule> = emptyList(),
+    val labsModules: List<EclipseLabModule> = emptyList(),
     val fetchedAtMs: Long = 0L
 ) {
-    val enabledDynamicModules: List<EclipseDynamicModule>
-        get() = dynamicModules.filter { it.enabled && (it.url.isNotBlank() || it.inlineHtml.isNotBlank()) }
+    val activeLabsModules: List<EclipseLabModule>
+        get() = labsModules.filter { it.enabled && (it.url.isNotBlank() || it.inlineHtml.isNotBlank()) }
 
     val hasLabsModules: Boolean
-        get() = enabledDynamicModules.isNotEmpty()
+        get() = activeLabsModules.isNotEmpty()
 
-    fun remoteWebReaderUrl(): String? {
-        val raw = remoteVars["web_reader_url"]?.trim() ?: return null
-        return if (raw.startsWith("https://") || raw.startsWith("http://")) raw else null
+    fun remoteDefaultWebReaderUrl(): String? {
+        val raw = (remoteVars["default_web_reader_url"] ?: remoteVars["web_reader_url"])?.trim()
+            ?: return null
+        return if (raw.startsWith("https://")) raw else null
     }
 
     companion object {
-        fun parseFromRootJson(rawJson: String, appId: String, fetchedAtMs: Long = System.currentTimeMillis()): EclipseAppConfig? {
+        fun parseFromRootJson(
+            rawJson: String,
+            appId: String,
+            fetchedAtMs: Long = System.currentTimeMillis()
+        ): EclipseAppConfig? {
             return try {
                 val root = JSONObject(rawJson)
                 val appsObj = root.optJSONObject("apps")
                 val appObj = appsObj?.optJSONObject(appId)
-                    ?: if (root.has("maintenanceMode") || root.has("banner") || root.has("dynamicModules")) root else null
+                    ?: root.optJSONObject(appId)
+                    ?: if (
+                        root.has("maintenance") ||
+                        root.has("maintenanceMode") ||
+                        root.has("banner") ||
+                        root.has("labsModules") ||
+                        root.has("dynamicModules")
+                    ) root else null
                 if (appObj == null) return EclipseAppConfig(fetchedAtMs = fetchedAtMs)
                 parseAppObject(appObj, fetchedAtMs)
             } catch (_: Exception) {
@@ -58,7 +70,10 @@ data class EclipseAppConfig(
         }
 
         private fun parseAppObject(obj: JSONObject, fetchedAtMs: Long): EclipseAppConfig {
-            val maintenanceMode = obj.optBoolean("maintenanceMode", false)
+            val maintenance = when {
+                obj.has("maintenance") -> obj.optBoolean("maintenance", false)
+                else -> obj.optBoolean("maintenanceMode", false)
+            }
             val maintenanceMessage = obj.optString("maintenanceMessage", "").trim()
 
             val bannerObj = obj.optJSONObject("banner")
@@ -68,8 +83,14 @@ data class EclipseAppConfig(
                     title = bannerObj.optString("title", "").trim(),
                     message = bannerObj.optString("message", "").trim(),
                     type = bannerObj.optString("type", "info").trim().lowercase(),
-                    actionLabel = bannerObj.optString("actionLabel", bannerObj.optString("ctaLabel", "")).trim(),
-                    actionUrl = bannerObj.optString("actionUrl", bannerObj.optString("ctaUrl", "")).trim()
+                    actionLabel = bannerObj.optString(
+                        "actionLabel",
+                        bannerObj.optString("ctaLabel", "")
+                    ).trim(),
+                    actionUrl = bannerObj.optString(
+                        "actionUrl",
+                        bannerObj.optString("ctaUrl", "")
+                    ).trim()
                 )
             } else {
                 EclipseBanner()
@@ -96,31 +117,35 @@ data class EclipseAppConfig(
                 }
             }
 
-            val modulesList = parseDynamicModules(obj.optJSONArray("dynamicModules"))
+            val modulesArray = obj.optJSONArray("labsModules") ?: obj.optJSONArray("dynamicModules")
+            val modulesList = parseLabModules(modulesArray)
 
             return EclipseAppConfig(
-                maintenanceMode = maintenanceMode,
+                maintenance = maintenance,
                 maintenanceMessage = maintenanceMessage,
                 banner = banner,
                 featureFlags = flagsMap,
                 remoteVars = varsMap,
-                dynamicModules = modulesList,
+                labsModules = modulesList,
                 fetchedAtMs = fetchedAtMs
             )
         }
 
-        private fun parseDynamicModules(array: JSONArray?): List<EclipseDynamicModule> {
+        private fun parseLabModules(array: JSONArray?): List<EclipseLabModule> {
             if (array == null) return emptyList()
-            val list = ArrayList<EclipseDynamicModule>(array.length())
+            val list = ArrayList<EclipseLabModule>(array.length())
             for (i in 0 until array.length()) {
                 val item = array.optJSONObject(i) ?: continue
-                val id = item.optString("id", "module_$i").trim().ifEmpty { "module_$i" }
+                val id = item.optString("id", "lab_$i").trim().ifEmpty { "lab_$i" }
                 val title = item.optString("title", item.optString("name", "Lab Module")).trim()
                 val subtitle = item.optString("subtitle", "").trim()
                 val description = item.optString("description", "").trim()
                 val enabled = item.optBoolean("enabled", true)
                 val url = item.optString("url", "").trim()
-                val inlineHtml = item.optString("inline_html", item.optString("inlineHtml", "")).trim()
+                val inlineHtml = item.optString(
+                    "inline_html",
+                    item.optString("inlineHtml", item.optString("html", ""))
+                ).trim()
                 val rawMode = item.optString("mode", item.optString("type", "")).trim().lowercase()
                 val mode = when {
                     rawMode == "inline_html" || rawMode == "html" -> "inline_html"
@@ -129,7 +154,7 @@ data class EclipseAppConfig(
                     else -> "url"
                 }
                 list.add(
-                    EclipseDynamicModule(
+                    EclipseLabModule(
                         id = id,
                         title = title.ifEmpty { "Lab Module" },
                         subtitle = subtitle,

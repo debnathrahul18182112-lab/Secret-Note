@@ -10,16 +10,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -30,24 +26,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Create
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Create
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LockOpen
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -56,7 +46,6 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -71,8 +60,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
@@ -82,9 +69,11 @@ import com.example.eclipse.DynamicLabsScreen
 import com.example.eclipse.MaintenanceGate
 import com.example.ui.components.SecretNoteBackdrop
 import com.example.ui.components.SecretNoteTopHeader
+import com.example.ui.components.SolidUpdateDialog
 import com.example.ui.screens.CreateNoteScreen
+import com.example.ui.screens.LinkHubScreen
 import com.example.ui.screens.OpenNoteScreen
-import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.WebAppScreen
 import com.example.ui.theme.LocalSecretNoteColors
 import java.io.File
 
@@ -105,18 +94,25 @@ private val Destinations = listOf(
         testTag = "nav_tab_create"
     ),
     NavDestination(
-        tab = SecretNoteTab.READ,
-        labelRes = R.string.nav_read,
+        tab = SecretNoteTab.OPEN,
+        labelRes = R.string.nav_open,
         selectedIcon = Icons.Rounded.LockOpen,
         unselectedIcon = Icons.Outlined.LockOpen,
-        testTag = "nav_tab_read"
+        testTag = "nav_tab_open"
     ),
     NavDestination(
-        tab = SecretNoteTab.SETTINGS,
-        labelRes = R.string.nav_settings,
+        tab = SecretNoteTab.WEB_APP,
+        labelRes = R.string.nav_web_app,
+        selectedIcon = Icons.Rounded.Language,
+        unselectedIcon = Icons.Outlined.Language,
+        testTag = "nav_tab_web_app"
+    ),
+    NavDestination(
+        tab = SecretNoteTab.LINK_HUB,
+        labelRes = R.string.nav_sync,
         selectedIcon = Icons.Rounded.Tune,
         unselectedIcon = Icons.Outlined.Tune,
-        testTag = "nav_tab_settings"
+        testTag = "nav_tab_link_hub"
     )
 )
 
@@ -162,13 +158,13 @@ fun SecretNoteApp(
                 try {
                     unknownSourcesLauncher.launch(settingsIntent)
                 } catch (_: Exception) {
-                    // Fallback if device settings activity is unavailable
+                    // Settings activity unavailable on this device
                 }
             }
         }
     }
 
-    // Automatically open the Package Installer right after a silent APK download completes
+    // Automatically launch package installer when silent APK download completes
     val readyState = uiState.updateState as? UpdateCheckState.ReadyToInstall
     LaunchedEffect(readyState?.apkFilePath) {
         val apkPath = readyState?.apkFilePath ?: return@LaunchedEffect
@@ -178,14 +174,26 @@ fun SecretNoteApp(
         }
     }
 
+    // Root MaintenanceGate (full-screen solid blocking screen when maintenance == true)
     MaintenanceGate(
         config = uiState.eclipseConfig,
         isRefreshing = uiState.isRefreshingRemote,
         onRetry = { viewModel.refreshEclipseRemote(force = true) }
     ) {
+        // Root Solid Opaque Update Dialog (no Chrome needed)
+        if (uiState.showUpdateDialog) {
+            SolidUpdateDialog(
+                updateState = uiState.updateState,
+                onDismiss = viewModel::dismissUpdateDialog,
+                onStartDownload = viewModel::downloadUpdateApk,
+                onInstallApk = ::requestInstallApk
+            )
+        }
+
+        // Dynamic Labs sandboxed WebView screen launched from Settings / LinkHub
         if (uiState.showLabsScreen && uiState.eclipseConfig.hasLabsModules) {
             DynamicLabsScreen(
-                modules = uiState.eclipseConfig.enabledDynamicModules,
+                modules = uiState.eclipseConfig.activeLabsModules,
                 onBack = viewModel::closeLabs,
                 modifier = modifier
             )
@@ -196,7 +204,7 @@ fun SecretNoteApp(
             enabled = uiState.activeTab != SecretNoteTab.CREATE || uiState.openState !is OpenMessageState.Idle
         ) {
             when {
-                uiState.activeTab == SecretNoteTab.READ && uiState.openState !is OpenMessageState.Idle -> {
+                uiState.activeTab == SecretNoteTab.OPEN && uiState.openState !is OpenMessageState.Idle -> {
                     viewModel.resetOpenView()
                 }
                 uiState.activeTab != SecretNoteTab.CREATE -> {
@@ -216,7 +224,7 @@ fun SecretNoteApp(
                             .statusBarsPadding()
                     ) {
                         NavigationRail(
-                            containerColor = extended.navBarSurface.copy(alpha = 0.88f),
+                            containerColor = extended.navBarSurface.copy(alpha = 0.94f),
                             contentColor = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.fillMaxHeight()
                         ) {
@@ -266,7 +274,7 @@ fun SecretNoteApp(
                         contentWindowInsets = WindowInsets.safeDrawing,
                         bottomBar = {
                             NavigationBar(
-                                containerColor = extended.navBarSurface.copy(alpha = 0.94f),
+                                containerColor = extended.navBarSurface,
                                 windowInsets = WindowInsets.navigationBars,
                                 tonalElevation = 0.dp
                             ) {
@@ -328,150 +336,11 @@ private fun SecretNoteMainContent(
     onInstallApk: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val extended = LocalSecretNoteColors.current
     Column(modifier = modifier.fillMaxSize()) {
-        SecretNoteTopHeader()
-
-        // Inline In-App Update Banner (Silent download & install without opening Chrome)
-        val showUpdateBanner = !uiState.updateBannerDismissed && (
-            uiState.updateState is UpdateCheckState.UpdateAvailable ||
-                uiState.updateState is UpdateCheckState.Downloading ||
-                uiState.updateState is UpdateCheckState.ReadyToInstall
-            )
-
-        AnimatedVisibility(visible = showUpdateBanner) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = extended.emeraldContainer,
-                border = BorderStroke(1.dp, extended.emerald.copy(alpha = 0.52f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 10.dp)
-                    .testTag("in_app_update_banner")
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.SystemUpdate,
-                            contentDescription = null,
-                            tint = extended.emerald,
-                            modifier = Modifier.size(22.dp)
-                        )
-
-                        when (val state = uiState.updateState) {
-                            is UpdateCheckState.UpdateAvailable -> {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(
-                                            R.string.update_available_title,
-                                            state.info.latestVersionName
-                                        ),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = extended.emerald,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    if (state.info.releaseNotes.isNotEmpty()) {
-                                        Text(
-                                            text = state.info.releaseNotes,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                                Button(
-                                    onClick = { viewModel.downloadUpdateApk(state.info) },
-                                    shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = extended.emeraldDark,
-                                        contentColor = Color.White
-                                    ),
-                                    modifier = Modifier.testTag("banner_download_apk_button")
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.update_download_install),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                                IconButton(
-                                    onClick = viewModel::dismissUpdateBanner,
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .testTag("dismiss_update_banner_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = stringResource(R.string.cd_dismiss_banner),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-
-                            is UpdateCheckState.Downloading -> {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.update_downloading, state.progressPercent),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = extended.emerald
-                                    )
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    LinearProgressIndicator(
-                                        progress = { (state.progressPercent / 100f).coerceIn(0f, 1f) },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        color = extended.emerald
-                                    )
-                                }
-                            }
-
-                            is UpdateCheckState.ReadyToInstall -> {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "v${state.info.latestVersionName} downloaded",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = extended.emerald
-                                    )
-                                }
-                                Button(
-                                    onClick = { onInstallApk(state.apkFilePath) },
-                                    shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = extended.emeraldDark,
-                                        contentColor = Color.White
-                                    ),
-                                    modifier = Modifier.testTag("banner_install_apk_button")
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.update_ready_install),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-
-                            else -> Unit
-                        }
-                    }
-                }
-            }
-        }
+        SecretNoteTopHeader(
+            useBanglish = uiState.settings.useBanglish,
+            onToggleLanguage = viewModel::toggleLanguage
+        )
 
         Spacer(modifier = Modifier.height(14.dp))
 
@@ -491,11 +360,11 @@ private fun SecretNoteMainContent(
                     onClearForm = viewModel::clearCreateForm,
                     onGenerateLink = viewModel::generateShareLink,
                     onPreviewLink = viewModel::previewGeneratedLink,
-                    onOpenSettings = { viewModel.selectTab(SecretNoteTab.SETTINGS) },
+                    onOpenLinkHub = { viewModel.selectTab(SecretNoteTab.LINK_HUB) },
                     onDismissRemoteBanner = viewModel::dismissRemoteBanner
                 )
 
-                SecretNoteTab.READ -> OpenNoteScreen(
+                SecretNoteTab.OPEN -> OpenNoteScreen(
                     uiState = uiState,
                     onLinkInputChange = viewModel::updateLinkInput,
                     onDecodeClick = viewModel::decodeCurrentInput,
@@ -505,15 +374,23 @@ private fun SecretNoteMainContent(
                     onWriteNewMessage = viewModel::writeNewMessageFromReader
                 )
 
-                SecretNoteTab.SETTINGS -> SettingsScreen(
+                SecretNoteTab.WEB_APP -> WebAppScreen(
+                    activeBaseUrl = uiState.activeBaseUrl,
+                    useBanglish = uiState.settings.useBanglish
+                )
+
+                SecretNoteTab.LINK_HUB -> LinkHubScreen(
                     uiState = uiState,
                     onSelectTheme = viewModel::selectTheme,
-                    onDraftUrlChange = viewModel::updateDraftWebReaderUrl,
-                    onSaveUrl = viewModel::saveWebReaderUrl,
-                    onResetUrl = viewModel::resetWebReaderUrl,
+                    onModeChange = viewModel::updateDraftMode,
+                    onAppLinkUrlChange = viewModel::updateDraftAppLinkUrl,
+                    onGithubUserChange = viewModel::updateDraftGithubUser,
+                    onGithubRepoChange = viewModel::updateDraftGithubRepo,
+                    onCustomUrlChange = viewModel::updateDraftCustomUrl,
+                    onSaveSettings = viewModel::saveLinkSettings,
                     onOpenLabs = viewModel::openLabs,
                     onCheckForUpdate = { viewModel.checkForAppUpdate(silent = false) },
-                    onDownloadUpdate = viewModel::downloadUpdateApk,
+                    onOpenUpdateDialog = viewModel::openUpdateDialog,
                     onInstallApk = onInstallApk
                 )
             }

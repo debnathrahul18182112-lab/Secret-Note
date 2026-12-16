@@ -44,7 +44,6 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.WarningAmber
@@ -79,9 +78,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.R
-import com.example.ui.components.GlassCard
 import com.example.ui.components.SecretNoteBackdrop
 import com.example.ui.theme.LocalSecretNoteColors
+import com.example.ui.theme.SolidModalBorder
+import com.example.ui.theme.SolidModalSurface
 
 @Composable
 fun MaintenanceGate(
@@ -90,95 +90,102 @@ fun MaintenanceGate(
     onRetry: () -> Unit,
     content: @Composable () -> Unit
 ) {
-    if (!config.maintenanceMode) {
+    if (!config.maintenance) {
         content()
         return
     }
 
     val extended = LocalSecretNoteColors.current
-    SecretNoteBackdrop {
-        Box(
+    // 100% solid opaque full-screen blocking maintenance gate
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(24.dp)
+            .testTag("eclipse_maintenance_gate"),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp)
-                .testTag("eclipse_maintenance_gate"),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .widthIn(max = 460.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = SolidModalSurface,
+            border = BorderStroke(1.dp, SolidModalBorder),
+            tonalElevation = 0.dp
         ) {
-            GlassCard(
-                modifier = Modifier.widthIn(max = 460.dp),
-                borderColor = extended.amber.copy(alpha = 0.45f)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(extended.amberContainer),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(CircleShape)
-                            .background(extended.amberContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Build,
+                        contentDescription = null,
+                        tint = extended.amber,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+
+                Text(
+                    text = stringResource(R.string.maintenance_default_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                )
+
+                Text(
+                    text = config.maintenanceMessage.ifBlank {
+                        stringResource(R.string.maintenance_default_message)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Button(
+                    onClick = onRetry,
+                    enabled = !isRefreshing,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .testTag("maintenance_retry_button"),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                ) {
+                    if (isRefreshing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    } else {
                         Icon(
-                            imageVector = Icons.Rounded.Build,
+                            imageVector = Icons.Rounded.Refresh,
                             contentDescription = null,
-                            tint = extended.amber,
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(18.dp)
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
                     }
-
                     Text(
-                        text = stringResource(R.string.maintenance_default_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center
+                        text = stringResource(R.string.btn_retry_connection),
+                        style = MaterialTheme.typography.labelLarge
                     )
-
-                    Text(
-                        text = config.maintenanceMessage.ifBlank {
-                            stringResource(R.string.maintenance_default_message)
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Button(
-                        onClick = onRetry,
-                        enabled = !isRefreshing,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                            .testTag("maintenance_retry_button"),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    ) {
-                        if (isRefreshing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                        } else {
-                            Icon(
-                                imageVector = Icons.Rounded.Refresh,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                        }
-                        Text(
-                            text = stringResource(R.string.btn_retry_connection),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
                 }
             }
         }
@@ -200,7 +207,7 @@ fun RemoteBannerCard(
         "error", "alert", "danger" -> Triple(extended.rose, extended.roseContainer, Icons.Rounded.ErrorOutline)
         "success", "emerald" -> Triple(extended.emerald, extended.emeraldContainer, Icons.Rounded.CheckCircle)
         else -> Triple(
-            MaterialTheme.colorScheme.onPrimaryContainer,
+            extended.primaryBright,
             MaterialTheme.colorScheme.primaryContainer,
             Icons.Rounded.Campaign
         )
@@ -286,7 +293,7 @@ fun RemoteBannerCard(
                     modifier = Modifier.testTag("remote_banner_action_button")
                 ) {
                     Text(
-                        text = banner.actionLabel.ifBlank { "Learn More" },
+                        text = banner.actionLabel.ifBlank { "Open" },
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -305,11 +312,11 @@ fun RemoteBannerCard(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DynamicLabsScreen(
-    modules: List<EclipseDynamicModule>,
+    modules: List<EclipseLabModule>,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var activeModule by remember { mutableStateOf<EclipseDynamicModule?>(null) }
+    var activeModule by remember { mutableStateOf<EclipseLabModule?>(null) }
     var reloadNonce by remember { mutableStateOf(0) }
 
     BackHandler {
@@ -371,7 +378,7 @@ fun DynamicLabsScreen(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                        containerColor = MaterialTheme.colorScheme.surface,
                         titleContentColor = MaterialTheme.colorScheme.onSurface,
                         navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
                         actionIconContentColor = MaterialTheme.colorScheme.onSurface
@@ -416,7 +423,7 @@ fun DynamicLabsScreen(
 
 @Composable
 private fun LabModuleCard(
-    module: EclipseDynamicModule,
+    module: EclipseLabModule,
     onClick: () -> Unit
 ) {
     val extended = LocalSecretNoteColors.current
@@ -449,7 +456,7 @@ private fun LabModuleCard(
                 Icon(
                     imageVector = if (isInline) Icons.Rounded.Code else Icons.Rounded.Science,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    tint = extended.primaryBright,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -474,9 +481,9 @@ private fun LabModuleCard(
                         color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         Text(
-                            text = if (isInline) "HTML" else "WEB",
+                            text = if (isInline) "HTML" else "URL",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = extended.primaryBright,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                         )
                     }
@@ -505,7 +512,7 @@ private fun LabModuleCard(
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun SandboxedLabWebView(
-    module: EclipseDynamicModule,
+    module: EclipseLabModule,
     reloadNonce: Int,
     modifier: Modifier = Modifier
 ) {
@@ -543,7 +550,6 @@ private fun SandboxedLabWebView(
                             request: WebResourceRequest?
                         ): Boolean {
                             val scheme = request?.url?.scheme?.lowercase() ?: return true
-                            // Only allow http/https navigation inside the sandbox
                             return scheme != "https" && scheme != "http"
                         }
                     }
@@ -571,7 +577,7 @@ private fun SandboxedLabWebView(
     }
 }
 
-private fun loadModuleContent(webView: WebView, module: EclipseDynamicModule) {
+private fun loadModuleContent(webView: WebView, module: EclipseLabModule) {
     if (module.mode == "inline_html" && module.inlineHtml.isNotBlank()) {
         webView.loadDataWithBaseURL(
             "https://localhost/",

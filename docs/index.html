@@ -3,20 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0D0A0E" />
-  <title>SecretNote — Encrypted Link Reader</title>
+  <meta name="theme-color" content="#09090B" />
+  <title>SecretNote v1.7 — Encrypted Link Reader</title>
   <style>
     :root {
-      --bg: #0D0A0E;
-      --bg-deep: #1E0D17;
-      --surface: rgba(25, 18, 27, 0.86);
-      --input: #130D15;
-      --border: rgba(248, 215, 224, 0.16);
-      --border-strong: rgba(251, 113, 133, 0.38);
-      --primary: #E11D48;
-      --primary-hover: #F43F5E;
-      --primary-soft: rgba(225, 29, 72, 0.18);
-      --primary-bright: #FB7185;
+      --bg: #09090B;
+      --bg-glow: #111222;
+      --card: #111115;
+      --card-elev: #18181E;
+      --input: #0D0D12;
+      --border: #23232C;
+      --border-strong: rgba(129, 140, 248, 0.42);
+      --indigo: #6366F1;
+      --indigo-hover: #7577F8;
+      --indigo-bright: #818CF8;
+      --indigo-soft: rgba(99, 102, 241, 0.16);
+      --cyan: #22D3EE;
       --emerald: #10B981;
       --emerald-dark: #059669;
       --emerald-soft: rgba(16, 185, 129, 0.16);
@@ -25,7 +27,7 @@
       --amber-soft: rgba(245, 158, 11, 0.14);
       --rose: #FDA4AF;
       --text: #F8FAFC;
-      --muted: #9CA3AF;
+      --muted: #94A3B8;
     }
 
     * { box-sizing: border-box; }
@@ -33,28 +35,26 @@
     body {
       margin: 0;
       min-height: 100vh;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       color: var(--text);
       background:
-        radial-gradient(circle at 14% 8%, rgba(225, 29, 72, 0.22), transparent 45%),
-        radial-gradient(circle at 88% 82%, rgba(251, 113, 133, 0.14), transparent 42%),
-        linear-gradient(145deg, var(--bg) 0%, var(--bg-deep) 52%, var(--bg) 100%);
+        radial-gradient(circle at 14% 8%, rgba(99, 102, 241, 0.18), transparent 46%),
+        radial-gradient(circle at 88% 82%, rgba(34, 211, 238, 0.12), transparent 44%),
+        linear-gradient(145deg, var(--bg) 0%, var(--bg-glow) 52%, var(--bg) 100%);
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 18px;
+      padding: 16px;
     }
 
     .card {
       width: 100%;
       max-width: 520px;
-      background: var(--surface);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 24px;
       padding: 24px;
-      box-shadow: 0 28px 60px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.6);
     }
 
     .header {
@@ -62,7 +62,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
 
     .brand {
@@ -75,7 +75,7 @@
       width: 44px;
       height: 44px;
       border-radius: 14px;
-      background: linear-gradient(135deg, rgba(225, 29, 72, 0.45), rgba(251, 113, 133, 0.18));
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.42), rgba(34, 211, 238, 0.2));
       border: 1px solid var(--border-strong);
       display: flex;
       align-items: center;
@@ -96,9 +96,9 @@
     .ver-badge {
       font-size: 11px;
       font-weight: 700;
-      color: var(--primary-bright);
-      background: var(--primary-soft);
-      border: 1px solid var(--border-strong);
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      border: 1px solid rgba(16, 185, 129, 0.38);
       padding: 2px 8px;
       border-radius: 999px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -113,8 +113,8 @@
     .pill {
       font-size: 11px;
       font-weight: 600;
-      color: var(--primary-bright);
-      background: var(--primary-soft);
+      color: var(--indigo-bright);
+      background: var(--indigo-soft);
       border: 1px solid var(--border-strong);
       padding: 5px 10px;
       border-radius: 999px;
@@ -151,10 +151,10 @@
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
-    textarea { resize: vertical; min-height: 116px; line-height: 1.55; }
+    textarea { resize: vertical; min-height: 114px; line-height: 1.55; }
     textarea:focus, input:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.18);
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
     }
 
     .btn {
@@ -171,20 +171,30 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      transition: transform 0.12s ease, background 0.2s ease, opacity 0.2s ease;
+      text-decoration: none;
+      transition: transform 0.12s ease, background 0.2s ease;
     }
 
     .btn:active { transform: scale(0.99); }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary { background: var(--indigo); color: #fff; }
+    .btn-primary:hover { background: var(--indigo-hover); }
     .btn-emerald { background: var(--emerald-dark); color: #fff; }
     .btn-emerald:hover { background: var(--emerald); }
     .btn-outline {
-      background: transparent;
+      background: var(--card-elev);
       color: var(--text);
       border: 1px solid var(--border);
     }
-    .btn-outline:hover { border-color: var(--border-strong); background: rgba(255, 255, 255, 0.04); }
+    .btn-outline:hover { border-color: var(--border-strong); }
+
+    .btn-app {
+      background: rgba(34, 211, 238, 0.1);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      min-height: 44px;
+      font-size: 13px;
+    }
+    .btn-app:hover { background: rgba(34, 211, 238, 0.18); }
 
     .row { display: flex; gap: 8px; align-items: center; }
     .btn-compact { width: auto; padding: 0 16px; white-space: nowrap; }
@@ -249,14 +259,21 @@
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--primary-bright);
+      color: var(--indigo-bright);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
-    .footer {
-      margin-top: 20px;
-      padding-top: 14px;
+    .app-cta {
+      margin-top: 18px;
+      padding-top: 16px;
       border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .footer {
+      margin-top: 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -280,32 +297,32 @@
           </svg>
         </div>
         <div>
-          <h1>SecretNote <span class="ver-badge">v1.0.0</span></h1>
-          <p class="tagline">Encrypted Link Messenger</p>
+          <h1>SecretNote <span class="ver-badge">v1.7</span></h1>
+          <p class="tagline">Encrypted Link Message Sharing</p>
         </div>
       </div>
-      <span class="pill">Zero Server</span>
+      <span class="pill">No Server • Private</span>
     </header>
 
-    <!-- CREATE / REPLY VIEW -->
+    <!-- CREATE VIEW -->
     <section id="create-view" class="section">
       <div>
-        <label for="message-input">Secret Message</label>
+        <label for="message-input">Write Your Secret Message</label>
         <textarea
           id="message-input"
-          placeholder="Write your secret message in English, Bangla, or emojis..."
+          placeholder="Write your secret message in Bangla, English, or emojis..."
         ></textarea>
-        <p id="create-error" class="status-err hidden" style="margin-top:6px;">Please enter a message before generating a link.</p>
+        <p id="create-error" class="status-err hidden" style="margin-top:6px;">Please write a message first.</p>
       </div>
 
       <div>
         <label for="password-input">
-          Password / PIN <span class="sublabel">(Optional — opens directly if left blank)</span>
+          Optional Password / PIN <span class="sublabel">(Opens directly if left blank)</span>
         </label>
         <input
           id="password-input"
           type="password"
-          placeholder="e.g. 1234 or passphrase"
+          placeholder="e.g. 1234 or secret"
           autocomplete="off"
         />
       </div>
@@ -315,9 +332,9 @@
       </button>
 
       <div id="result-box" class="result-box hidden">
-        <p class="status-ok">Encrypted link ready to share</p>
+        <p class="status-ok">Link Ready! Send this encrypted link to your friend:</p>
         <div class="row">
-          <input id="share-url" type="text" readonly class="mono" aria-label="Shareable encrypted link" />
+          <input id="share-url" type="text" readonly class="mono" aria-label="Generated shareable link" />
           <button type="button" id="copy-link-btn" class="btn btn-outline btn-compact" onclick="copyShareLink()">
             Copy
           </button>
@@ -335,41 +352,39 @@
           <rect x="4" y="11" width="16" height="10" rx="2"></rect>
           <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
         </svg>
-        <h2>Password Protected Note</h2>
-        <p>Enter the Password or PIN to decrypt this message locally</p>
+        <h2>This Message Is Password Protected</h2>
+        <p>Enter the correct password or PIN to decrypt locally in your browser</p>
       </div>
 
-      <div>
-        <input
-          id="unlock-password"
-          type="password"
-          placeholder="Enter password or PIN..."
-          autocomplete="off"
-        />
-      </div>
+      <input
+        id="unlock-password"
+        type="password"
+        placeholder="Enter password..."
+        autocomplete="off"
+      />
       <p id="unlock-error" class="status-err hidden">Incorrect password. Please try again.</p>
 
       <button type="button" class="btn btn-primary" onclick="unlockMessage()">
         Unlock Message
       </button>
       <button type="button" class="btn btn-outline" onclick="resetToCreate()">
-        Create a New SecretNote
+        Write a New Message
       </button>
     </section>
 
     <!-- READ VIEW -->
     <section id="read-view" class="section hidden">
       <div class="read-header">
-        <span class="read-label">Decrypted Message</span>
+        <span class="read-label">Secret Message</span>
         <button type="button" id="copy-msg-btn" class="btn btn-outline btn-compact" style="min-height:36px;font-size:12px;" onclick="copyDecodedMessage()">
-          Copy Message
+          Copy Text
         </button>
       </div>
 
       <div id="decoded-message" class="message-box"></div>
 
       <button type="button" class="btn btn-primary" onclick="resetToCreate()">
-        Write a Reply Link
+        Write a Reply / New Message
       </button>
     </section>
 
@@ -377,20 +392,33 @@
     <section id="invalid-view" class="section hidden">
       <div class="vault-banner" style="background:rgba(244,63,94,0.12);border-color:rgba(244,63,94,0.35);">
         <h2 style="color:#FDA4AF;">Invalid SecretNote Link</h2>
-        <p>This link does not contain a valid encrypted payload.</p>
+        <p>Could not decode a valid SecretNote payload from this URL. Ask the sender to resend the full link.</p>
       </div>
       <button type="button" class="btn btn-primary" onclick="resetToCreate()">
         Create a SecretNote
       </button>
     </section>
 
-    <footer class="footer">
-      <span>Built by <strong>Rahul Debnath</strong> • @debnathrahul18182112-lab</span>
-      <span class="mono">Client-side XOR + Base64URL</span>
-    </footer>
+    <!-- APP CTA & FOOTER -->
+    <div class="app-cta">
+      <a
+        href="https://github.com/debnathrahul18182112-lab/Secret-Note/releases/latest/download/SecretNote-latest.apk"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn btn-app"
+      >
+        Open / Download SecretNote App (HikariDeck)
+      </a>
+
+      <footer class="footer">
+        <span>Built by <strong>Rahul Debnath</strong> • @debnathrahul18182112-lab</span>
+        <span class="mono">Version 1.7</span>
+      </footer>
+    </div>
   </main>
 
   <script>
+    const DEFAULT_GITHUB_WEB_URL = 'https://debnathrahul18182112-lab.github.io/Secret-Note/';
     const VALID_SENTINEL = 'VALID_CHECK';
     let currentPayload = null;
 
@@ -413,8 +441,22 @@
       return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     }
 
+    function sanitizeHashToken(rawHash) {
+      let cleaned = (rawHash || '').replace(/^#+/, '').trim();
+      try {
+        cleaned = decodeURIComponent(cleaned);
+      } catch (_) {
+        // Keep raw fragment if percent-decoding fails
+      }
+      cleaned = cleaned.trim();
+      // Strip trailing punctuation/whitespace WhatsApp or chat apps may attach
+      const tokenMatch = cleaned.match(/([A-Za-z0-9_+=\/-]{8,})/);
+      if (!tokenMatch) return '';
+      return tokenMatch[1].replace(/[^A-Za-z0-9_+=\/-]+$/g, '');
+    }
+
     function decodeData(base64Url) {
-      let base64 = base64Url.trim().replace(/-/g, '+').replace(/_/g, '/');
+      let base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
       while (base64.length % 4) base64 += '=';
       const bin = atob(base64);
       const bytes = new Uint8Array(bin.length);
@@ -425,6 +467,16 @@
       return JSON.parse(json);
     }
 
+    function resolveShareBaseUrl() {
+      if (window.SECRETNOTE_BASE_URL && typeof window.SECRETNOTE_BASE_URL === 'string') {
+        return window.SECRETNOTE_BASE_URL.split('#')[0];
+      }
+      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        return window.location.href.split('#')[0];
+      }
+      return DEFAULT_GITHUB_WEB_URL;
+    }
+
     function showOnly(viewId) {
       ['create-view', 'locked-view', 'read-view', 'invalid-view'].forEach((id) => {
         document.getElementById(id).classList.toggle('hidden', id !== viewId);
@@ -432,11 +484,9 @@
     }
 
     function generateLink() {
-      const msgEl = document.getElementById('message-input');
-      const passEl = document.getElementById('password-input');
+      const msg = document.getElementById('message-input').value.trim();
+      const pass = document.getElementById('password-input').value;
       const errEl = document.getElementById('create-error');
-      const msg = msgEl.value.trim();
-      const pass = passEl.value;
 
       if (!msg) {
         errEl.classList.remove('hidden');
@@ -452,8 +502,7 @@
       };
 
       const encoded = encodeData(payload);
-      const baseUrl = window.location.origin + window.location.pathname;
-      const shareUrl = baseUrl + '#' + encoded;
+      const shareUrl = resolveShareBaseUrl() + '#' + encoded;
 
       document.getElementById('share-url').value = shareUrl;
       document.getElementById('result-box').classList.remove('hidden');
@@ -466,6 +515,11 @@
         btn.textContent = 'Copied!';
         setTimeout(() => { btn.textContent = defaultLabel; }, 1800);
       };
+      if (window.AndroidBridge && typeof window.AndroidBridge.copyText === 'function') {
+        window.AndroidBridge.copyText(text);
+        done();
+        return;
+      }
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
       } else {
@@ -492,14 +546,18 @@
 
     function copyDecodedMessage() {
       const msg = document.getElementById('decoded-message').textContent || '';
-      if (msg) copyText(msg, 'copy-msg-btn', 'Copy Message');
+      if (msg) copyText(msg, 'copy-msg-btn', 'Copy Text');
     }
 
     function shareWhatsApp() {
       const url = document.getElementById('share-url').value;
       if (!url) return;
-      const text = 'I sent you a SecretNote encrypted message:\n' + url;
-      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+      const fullText = 'Tomar jonno ekta secret message pathiyechi 👇\n' + url;
+      if (window.AndroidBridge && typeof window.AndroidBridge.shareWhatsApp === 'function') {
+        window.AndroidBridge.shareWhatsApp(fullText);
+        return;
+      }
+      window.open('https://wa.me/?text=' + encodeURIComponent(fullText), '_blank', 'noopener');
     }
 
     function unlockMessage() {
@@ -520,7 +578,11 @@
 
     function resetToCreate() {
       currentPayload = null;
-      history.replaceState(null, '', window.location.pathname);
+      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      } else {
+        window.location.hash = '';
+      }
       document.getElementById('message-input').value = '';
       document.getElementById('password-input').value = '';
       document.getElementById('unlock-password').value = '';
@@ -530,13 +592,18 @@
     }
 
     function loadFromHash() {
-      const hash = (window.location.hash || '').replace(/^#/, '').trim();
-      if (!hash) {
+      const rawHash = window.location.hash || '';
+      if (!rawHash || rawHash === '#') {
         showOnly('create-view');
         return;
       }
+      const token = sanitizeHashToken(rawHash);
+      if (!token) {
+        showOnly('invalid-view');
+        return;
+      }
       try {
-        const parsed = decodeData(hash);
+        const parsed = decodeData(token);
         if (!parsed || typeof parsed.m !== 'string') {
           showOnly('invalid-view');
           return;

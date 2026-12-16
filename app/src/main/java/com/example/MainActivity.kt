@@ -36,8 +36,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Throttled to once every 15 seconds inside EclipseRemoteManager
-        viewModel.refreshEclipseRemote(force = false)
+        viewModel.onAppResume()
     }
 
     override fun onNewIntent(intent: Intent) {

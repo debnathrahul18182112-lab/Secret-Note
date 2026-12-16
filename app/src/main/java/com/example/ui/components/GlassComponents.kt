@@ -3,6 +3,7 @@ package com.example.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,10 +20,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EnhancedEncryption
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +36,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,15 +53,15 @@ fun SecretNoteBackdrop(
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val extended = LocalSecretNoteColors.current
-    val primaryGlowAlpha = if (extended.isPureAmoled) 0.12f else 0.22f
-    val secondaryGlowAlpha = if (extended.isPureAmoled) 0.08f else 0.14f
+    val primaryGlowAlpha = if (extended.isPureAmoled) 0.06f else 0.16f
+    val secondaryGlowAlpha = if (extended.isPureAmoled) 0.04f else 0.10f
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(
                 if (extended.isPureAmoled) {
-                    Brush.verticalGradient(listOf(colorScheme.background, extended.bgDeep, colorScheme.background))
+                    Brush.verticalGradient(listOf(colorScheme.background, colorScheme.background))
                 } else {
                     Brush.linearGradient(listOf(colorScheme.background, extended.bgDeep, colorScheme.background))
                 }
@@ -67,23 +73,23 @@ fun SecretNoteBackdrop(
                             colorScheme.primary.copy(alpha = primaryGlowAlpha),
                             Color.Transparent
                         ),
-                        center = Offset(size.width * 0.14f, size.height * 0.06f),
-                        radius = size.minDimension * 0.68f
+                        center = Offset(size.width * 0.14f, size.height * 0.07f),
+                        radius = size.minDimension * 0.65f
                     ),
-                    center = Offset(size.width * 0.14f, size.height * 0.06f),
-                    radius = size.minDimension * 0.68f
+                    center = Offset(size.width * 0.14f, size.height * 0.07f),
+                    radius = size.minDimension * 0.65f
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            extended.primaryBright.copy(alpha = secondaryGlowAlpha),
+                            extended.accentCyan.copy(alpha = secondaryGlowAlpha),
                             Color.Transparent
                         ),
                         center = Offset(size.width * 0.90f, size.height * 0.80f),
-                        radius = size.minDimension * 0.58f
+                        radius = size.minDimension * 0.56f
                     ),
                     center = Offset(size.width * 0.90f, size.height * 0.80f),
-                    radius = size.minDimension * 0.58f
+                    radius = size.minDimension * 0.56f
                 )
             }
     ) {
@@ -103,7 +109,7 @@ fun GlassCard(
         shape = RoundedCornerShape(22.dp),
         color = containerColor,
         border = BorderStroke(1.dp, borderColor),
-        tonalElevation = 4.dp
+        tonalElevation = 2.dp
     ) {
         Column(
             modifier = Modifier
@@ -117,10 +123,13 @@ fun GlassCard(
 
 @Composable
 fun SecretNoteTopHeader(
+    useBanglish: Boolean,
+    onToggleLanguage: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val extended = LocalSecretNoteColors.current
+    val languageCd = stringResource(R.string.cd_language_switch)
 
     Row(
         modifier = modifier
@@ -140,8 +149,8 @@ fun SecretNoteTopHeader(
                     .background(
                         Brush.linearGradient(
                             colors = listOf(
-                                colorScheme.primary.copy(alpha = 0.45f),
-                                extended.primaryBright.copy(alpha = 0.18f)
+                                colorScheme.primary.copy(alpha = 0.42f),
+                                extended.accentCyan.copy(alpha = 0.22f)
                             )
                         )
                     )
@@ -176,15 +185,15 @@ fun SecretNoteTopHeader(
                     )
                     Surface(
                         shape = CircleShape,
-                        color = colorScheme.primaryContainer,
-                        border = BorderStroke(1.dp, extended.glassBorderStrong),
+                        color = extended.emeraldContainer,
+                        border = BorderStroke(1.dp, extended.emerald.copy(alpha = 0.45f)),
                         modifier = Modifier.testTag("header_version_badge")
                     ) {
                         Text(
                             text = "v${BuildConfig.VERSION_NAME}",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = extended.primaryBright,
+                            color = extended.emerald,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
@@ -201,7 +210,37 @@ fun SecretNoteTopHeader(
 
         Spacer(modifier = Modifier.width(8.dp))
 
-        NoServerBadge()
+        // Language pill toggle (Banglish / EN)
+        Surface(
+            shape = CircleShape,
+            color = colorScheme.primaryContainer,
+            border = BorderStroke(1.dp, extended.glassBorderStrong),
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .clip(CircleShape)
+                .testTag("language_toggle_button")
+                .semantics { contentDescription = languageCd }
+                .clickable(role = Role.Button, onClick = onToggleLanguage)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Translate,
+                    contentDescription = null,
+                    tint = extended.primaryBright,
+                    modifier = Modifier.size(14.dp)
+                )
+                Text(
+                    text = if (useBanglish) "BN/EN" else "EN",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = extended.primaryBright
+                )
+            }
+        }
     }
 }
 
@@ -216,15 +255,15 @@ fun NoServerBadge(modifier: Modifier = Modifier) {
         border = BorderStroke(1.dp, extended.glassBorderStrong)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Icon(
                 imageVector = Icons.Rounded.Shield,
                 contentDescription = null,
                 tint = extended.primaryBright,
-                modifier = Modifier.size(13.dp)
+                modifier = Modifier.size(14.dp)
             )
             Text(
                 text = stringResource(R.string.badge_no_server),
