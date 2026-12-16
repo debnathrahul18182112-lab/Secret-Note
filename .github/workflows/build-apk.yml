@@ -28,7 +28,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .keystore-cache
-          key: secretnote-signing-keystore-v1
+          key: vaultnote-signing-key-v2-permanent
 
   build-apk:
     if: github.event_name != 'schedule'
@@ -60,58 +60,57 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .keystore-cache
-          key: secretnote-signing-keystore-v1
+          key: vaultnote-signing-key-v2-permanent
 
       - name: Prepare zero-secret persistent release keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           SECRET_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.STORE_PASSWORD }}
-          SECRET_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           mkdir -p .keystore-cache
-          KS_FILE="$GITHUB_WORKSPACE/.keystore-cache/upload-key.jks"
+          KEYSTORE_PATH="$GITHUB_WORKSPACE/.keystore-cache/upload-key.jks"
           KEY_ALIAS="upload"
+          KEYSTORE_PASS="${SECRET_STORE_PASSWORD:-secretnote-vault-store-v2}"
+          KEY_PASS="${SECRET_KEY_PASSWORD:-$KEYSTORE_PASS}"
 
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "Using signing keystore from secrets.KEYSTORE_BASE64"
-            echo "$KEYSTORE_BASE64" | base64 -d > "$KS_FILE"
-            STORE_PASS="${SECRET_STORE_PASSWORD:-secretnote-persistent-store}"
-            KEY_PASS="${SECRET_KEY_PASSWORD:-$STORE_PASS}"
-            SRC_ALIAS="${SECRET_KEY_ALIAS:-upload}"
-            if [ "$SRC_ALIAS" != "upload" ]; then
-              keytool -changealias -keystore "$KS_FILE" -storepass "$STORE_PASS" \
-                -alias "$SRC_ALIAS" -destalias upload -keypass "$KEY_PASS" || true
-            fi
-          elif [ -f "$GITHUB_WORKSPACE/debug.keystore.base64" ]; then
-            echo "Using persistent repository debug.keystore.base64 for seamless in-place updates"
-            tr -d '\r\n' < "$GITHUB_WORKSPACE/debug.keystore.base64" | base64 -d > "$KS_FILE"
-            STORE_PASS="android"
-            KEY_PASS="android"
-            if ! keytool -list -keystore "$KS_FILE" -storepass "$STORE_PASS" -alias upload >/dev/null 2>&1; then
-              keytool -changealias -keystore "$KS_FILE" -storepass "$STORE_PASS" \
-                -alias androiddebugkey -destalias upload -keypass "$KEY_PASS" || true
-            fi
-          elif [ -f "$KS_FILE" ]; then
-            echo "Reusing cached persistent signing keystore"
-            STORE_PASS="${SECRET_STORE_PASSWORD:-secretnote-persistent-store}"
-            KEY_PASS="${SECRET_KEY_PASSWORD:-$STORE_PASS}"
-          else
-            echo "Generating new persistent PKCS12 signing keystore at .keystore-cache/upload-key.jks"
-            STORE_PASS="${SECRET_STORE_PASSWORD:-secretnote-persistent-store}"
-            KEY_PASS="${SECRET_KEY_PASSWORD:-$STORE_PASS}"
-            keytool -genkeypair -v -keystore "$KS_FILE" -storetype PKCS12 \
-              -storepass "$STORE_PASS" -keypass "$KEY_PASS" -alias "$KEY_ALIAS" \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=SecretNote Release,O=Rahul Debnath,C=IN"
+            echo "Decoding signing keystore from secrets.KEYSTORE_BASE64"
+            echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
           fi
 
-          echo "::add-mask::$STORE_PASS"
+          if [ -f "$KEYSTORE_PATH" ]; then
+            echo "Verifying existing persistent keystore at $KEYSTORE_PATH..."
+            if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass "$KEYSTORE_PASS" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+              echo "Existing keystore failed verification (corrupt or password mismatch); removing to regenerate."
+              rm -f "$KEYSTORE_PATH"
+            else
+              echo "Verified cached persistent signing keystore."
+            fi
+          fi
+
+          if [ ! -f "$KEYSTORE_PATH" ]; then
+            echo "Generating new persistent JKS signing keystore at $KEYSTORE_PATH"
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_PATH" \
+              -storetype JKS \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -alias "$KEY_ALIAS" \
+              -storepass "$KEYSTORE_PASS" \
+              -keypass "$KEY_PASS" \
+              -dname "CN=VaultNote Release, O=Rahul Debnath, C=IN"
+          fi
+
+          echo "::add-mask::$KEYSTORE_PASS"
           echo "::add-mask::$KEY_PASS"
-          echo "KEYSTORE_PATH=$KS_FILE" >> "$GITHUB_ENV"
-          echo "STORE_PASSWORD=$STORE_PASS" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASS=$KEYSTORE_PASS" >> "$GITHUB_ENV"
+          echo "KEY_PASS=$KEY_PASS" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "STORE_PASSWORD=$KEYSTORE_PASS" >> "$GITHUB_ENV"
           echo "KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
-          echo "SIGN_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
 
       - name: Accept Android SDK licenses and ensure platform 36.1
         run: |
@@ -121,11 +120,17 @@ jobs:
 
       - name: Build R8 Release APK
         run: |
+          SIGNING_ARGS=(
+            "-Pandroid.injected.signing.store.file=$KEYSTORE_PATH"
+            "-Pandroid.injected.signing.store.password=$KEYSTORE_PASS"
+            "-Pandroid.injected.signing.key.alias=$KEY_ALIAS"
+            "-Pandroid.injected.signing.key.password=$KEY_PASS"
+          )
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
-            ./gradlew :app:assembleRelease --no-daemon
+            ./gradlew :app:assembleRelease "${SIGNING_ARGS[@]}" --no-daemon
           else
-            gradle :app:assembleRelease --no-daemon
+            gradle :app:assembleRelease "${SIGNING_ARGS[@]}" --no-daemon
           fi
 
       - name: Align, Sign, and Verify Dual Release APKs
@@ -148,9 +153,9 @@ jobs:
           "$ZIPALIGN" -p -f -v 4 "$RAW_APK" "$ALIGNED_APK"
           "$APKSIGNER" sign \
             --ks "$KEYSTORE_PATH" \
-            --ks-key-alias "$SIGN_KEY_ALIAS" \
-            --ks-pass "pass:$STORE_PASSWORD" \
-            --key-pass "pass:$KEY_PASSWORD" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:$KEYSTORE_PASS" \
+            --key-pass "pass:$KEY_PASS" \
             --out "$SIGNED_APK" \
             "$ALIGNED_APK"
           "$APKSIGNER" verify --verbose "$SIGNED_APK"
