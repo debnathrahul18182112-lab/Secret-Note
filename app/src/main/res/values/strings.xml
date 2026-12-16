@@ -1,22 +1,22 @@
 <resources>
-    <string name="app_name">SecretNote</string>
-    <string name="app_tagline">by Rahul Debnath</string>
+    <string name="app_name">GhostDrop</string>
+    <string name="app_tagline">Zero-Knowledge Drops</string>
     <string name="creator_credit">Built by Rahul Debnath • @eclipse-lab-dev</string>
-    <string name="badge_no_server">No Server • Private</string>
+    <string name="badge_no_server">AES-256-GCM • Private</string>
 
     <!-- Navigation -->
     <string name="nav_create">Create</string>
-    <string name="nav_open">Open Link</string>
+    <string name="nav_open">Open Drop</string>
     <string name="nav_web_app">Web App</string>
     <string name="nav_sync">Settings</string>
     <string name="version_label">Version %1$s (Build %2$d)</string>
     <string name="cd_reload_web_app">Reload embedded web app</string>
 
     <!-- Create View (Banglish + English) -->
-    <string name="label_message_banglish">Tomar Message Lekho</string>
-    <string name="label_message_english">Write Your Message</string>
-    <string name="hint_message_banglish">Ekhane Bangla, English, ba emoji diye tomar secret message lekho...</string>
-    <string name="hint_message_english">Write your secret message here in Bangla, English, or emoji...</string>
+    <string name="label_message_banglish">Tomar Secret Message Lekho</string>
+    <string name="label_message_english">Write Your Secret Drop</string>
+    <string name="hint_message_banglish">Bangla, English, ba emoji diye secret message lekho (athoba sudhu photo pathao)...</string>
+    <string name="hint_message_english">Write your secret message in Bangla, English, or emojis (or attach photos)...</string>
 
     <string name="label_password_banglish">Optional Password / PIN</string>
     <string name="label_password_sub_banglish">(Na dile direct khulbe)</string>
@@ -25,50 +25,70 @@
     <string name="hint_password_banglish">Jemon: 1234 ba secret</string>
     <string name="hint_password_english">e.g. 1234 or secret</string>
 
-    <string name="btn_generate_link">Generate Secret Link</string>
-    <string name="error_empty_message_banglish">Age ekta message lekho!</string>
-    <string name="error_empty_message_english">Please write a message first!</string>
+    <string name="btn_generate_link">Generate Encrypted Drop</string>
+    <string name="btn_generating_drop">Encrypting &amp; Uploading…</string>
+    <string name="btn_share_gdrop_file">Share as .gdrop File (Offline)</string>
+    <string name="error_empty_message_banglish">Age ekta message lekho ba photo attach koro!</string>
+    <string name="error_empty_message_english">Please write a message or attach at least one photo!</string>
+
+    <!-- Media Attachments & Privacy Options -->
+    <string name="attach_photos_title">Attach Photos (EXIF Stripped)</string>
+    <string name="btn_attach_photos">Attach Photos</string>
+    <string name="quality_compact">Compact 1080px WebP</string>
+    <string name="quality_high">High 1600px</string>
+    <string name="toggle_blur_reveal">Blur-to-Reveal (Privacy Shield)</string>
+    <string name="toggle_blur_reveal_sub">Photos stay blurred until tapped/held</string>
+    <string name="label_auto_expire">Auto-Expire</string>
 
     <!-- Generated Link Card -->
-    <string name="status_link_ready_banglish">Link Ready! Ei link-ta friend-ke pathao:</string>
-    <string name="status_link_ready_english">Link Ready! Share this link with your friend:</string>
+    <string name="status_link_ready_banglish">Encrypted Drop Ready! Friend-ke pathao:</string>
+    <string name="status_link_ready_english">Encrypted Drop Ready! Share with your friend:</string>
     <string name="btn_copy">Copy</string>
     <string name="btn_copied">Copied!</string>
     <string name="btn_share_whatsapp">Share on WhatsApp</string>
     <string name="btn_share_more">Share Anywhere</string>
     <string name="btn_preview_link">Test Open</string>
-    <string name="whatsapp_share_prefix">Tomar jonno ekta secret message pathiyechi 👇\n</string>
+    <string name="whatsapp_share_prefix">Tomar jonno ekta GhostDrop pathiyechi 👇\n</string>
 
     <!-- Open / Decode View -->
-    <string name="open_title">Open Secret Link</string>
-    <string name="open_subtitle_banglish">Friend-er pathano link ba secret code ekhane paste koro</string>
-    <string name="open_subtitle_english">Paste any SecretNote link, WhatsApp message, or secret code</string>
-    <string name="hint_paste_link">secretnote://open#... ba #eyJt...</string>
+    <string name="open_title">Open GhostDrop</string>
+    <string name="open_subtitle_banglish">Link, relay code, ba .gdrop file ekhane khulo</string>
+    <string name="open_subtitle_english">Paste a GhostDrop link, code, or open a .gdrop file</string>
+    <string name="hint_paste_link">https://.../#b=... ba #v2=... ba .gdrop</string>
     <string name="btn_paste">Paste</string>
-    <string name="btn_open_secret">Open Message</string>
-    <string name="error_invalid_link_banglish">Ei link-ta sothik SecretNote link noy!</string>
-    <string name="error_invalid_link_english">Could not find a valid SecretNote payload in that link.</string>
+    <string name="btn_open_gdrop">Open .gdrop File</string>
+    <string name="btn_open_secret">Decrypt Drop</string>
+    <string name="error_invalid_link_banglish">Ei link ba .gdrop file-ta sothik GhostDrop payload noy!</string>
+    <string name="error_invalid_link_english">Could not find a valid GhostDrop payload in that link or file.</string>
+    <string name="error_expired_drop">This drop has expired and can no longer be viewed.</string>
 
     <!-- Locked View -->
-    <string name="locked_title_banglish">Ei Message-ta Password Protected</string>
-    <string name="locked_title_english">This Message Is Password Protected</string>
-    <string name="locked_subtitle_banglish">Message-ta dekhar jonno sothik password dao</string>
-    <string name="locked_subtitle_english">Enter the correct password to reveal the message</string>
+    <string name="locked_title_banglish">Ei Drop-ta Password Protected</string>
+    <string name="locked_title_english">This Drop Is Password Protected</string>
+    <string name="locked_subtitle_banglish">Decrypt korar jonno sothik password dao</string>
+    <string name="locked_subtitle_english">Enter the correct password to decrypt locally</string>
     <string name="hint_unlock_password_banglish">Password likho...</string>
     <string name="hint_unlock_password_english">Enter password...</string>
     <string name="error_wrong_password_banglish">Bhul password! Abar try koro.</string>
     <string name="error_wrong_password_english">Wrong password! Please try again.</string>
-    <string name="btn_unlock">Unlock Message</string>
+    <string name="btn_unlock">Decrypt &amp; Open</string>
 
-    <!-- Read View -->
-    <string name="read_badge">Secret Message</string>
+    <!-- Read View & Privacy Media Viewer -->
+    <string name="read_badge">Decrypted Drop</string>
     <string name="btn_copy_text">Copy Text</string>
-    <string name="btn_write_new">Write a New Message</string>
+    <string name="btn_write_new">New Drop</string>
     <string name="btn_close_message">Lock &amp; Clear</string>
+    <string name="privacy_peek_hint">Hold to Peek or tap Reveal</string>
+    <string name="btn_reveal">Reveal</string>
+    <string name="btn_hide">Hide</string>
+    <string name="btn_save_gallery">Save to Gallery</string>
+    <string name="saved_gallery_success">Saved to Pictures/GhostDrop</string>
 
-    <!-- Share Settings -->
+    <!-- Share Settings & Screen Privacy -->
+    <string name="settings_privacy_title">Screen Privacy (FLAG_SECURE)</string>
+    <string name="settings_privacy_subtitle">Blocks screenshots, screen recording &amp; Recents previews</string>
     <string name="sync_title">Share Mode (Ready to Use)</string>
-    <string name="sync_subtitle">No GitHub or server needed — works right away</string>
+    <string name="sync_subtitle">No account needed — zero-knowledge AES-256-GCM</string>
     <string name="mode_app_link">App Link</string>
     <string name="mode_secret_code">Secret Code</string>
     <string name="mode_custom_url">Default Link</string>
@@ -77,7 +97,7 @@
     <string name="label_github_repo">Repository Name</string>
     <string name="label_custom_url">Default Link (Locked)</string>
     <string name="btn_save_link_settings">Save Mode</string>
-    <string name="saved_confirmation">Saved! New messages will use this mode.</string>
+    <string name="saved_confirmation">Saved! New drops will use this mode.</string>
     <string name="btn_copy_web_html">Copy Web HTML</string>
     <string name="btn_share_web_html">Share Web HTML</string>
     <string name="html_copied_msg">Web HTML copied to clipboard.</string>
@@ -85,14 +105,14 @@
     <!-- Appearance & About -->
     <string name="settings_theme_title">Theme</string>
     <string name="settings_theme_subtitle">Switch smoothly between Obsidian Blue and AMOLED Ghost</string>
-    <string name="settings_about_title">About</string>
+    <string name="settings_about_title">About GhostDrop</string>
 
     <!-- Eclipse Core & Dynamic Labs -->
     <string name="eclipse_labs_title">Dynamic Labs</string>
     <string name="eclipse_labs_subtitle">Experimental remote modules via Eclipse Core</string>
     <string name="btn_open_labs">Open Labs</string>
     <string name="maintenance_default_title">Maintenance in Progress</string>
-    <string name="maintenance_default_message">SecretNote is temporarily under maintenance. Please check back shortly.</string>
+    <string name="maintenance_default_message">GhostDrop is temporarily under maintenance. Please check back shortly.</string>
     <string name="btn_retry_connection">Retry Connection</string>
 
     <!-- In-App Silent Auto-Updater -->
@@ -105,18 +125,20 @@
     <string name="update_checking">Checking for updates...</string>
     <string name="update_up_to_date">Up to date (v%1$s)</string>
     <string name="update_check_failed">Could not check updates right now.</string>
-    <string name="update_permission_needed">Allow installing unknown apps for SecretNote to finish updating.</string>
+    <string name="update_permission_needed">Allow installing unknown apps for GhostDrop to finish updating.</string>
 
     <!-- Accessibility Content Descriptions -->
-    <string name="cd_app_logo">SecretNote lock emblem</string>
+    <string name="cd_app_logo">GhostDrop encryption emblem</string>
     <string name="cd_toggle_password">Toggle password visibility</string>
     <string name="cd_clear_input">Clear input text</string>
     <string name="cd_language_switch">Switch UI language between Banglish and English</string>
     <string name="cd_paste_clipboard">Paste link from clipboard</string>
     <string name="cd_copy_link">Copy generated share link</string>
-    <string name="cd_copy_message">Copy secret message text</string>
+    <string name="cd_copy_message">Copy decrypted message text</string>
     <string name="cd_dismiss_update">Dismiss update notice</string>
     <string name="cd_dismiss_banner">Dismiss announcement banner</string>
     <string name="cd_back">Navigate back</string>
     <string name="cd_reload_module">Reload lab module</string>
+    <string name="cd_remove_photo">Remove attached photo</string>
+    <string name="cd_fullscreen_photo">Open photo fullscreen</string>
 </resources>

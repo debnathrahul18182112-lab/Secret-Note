@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -51,6 +52,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -86,6 +89,7 @@ import kotlinx.coroutines.delay
 fun LinkHubScreen(
     uiState: SecretNoteUiState,
     onSelectTheme: (AppThemeId) -> Unit,
+    onToggleScreenPrivacy: (Boolean) -> Unit,
     onModeChange: (ShareLinkMode) -> Unit,
     onAppLinkUrlChange: (String) -> Unit,
     onGithubUserChange: (String) -> Unit,
@@ -174,6 +178,57 @@ fun LinkHubScreen(
                         modifier = Modifier.weight(1f)
                     )
                 }
+            }
+        }
+
+        // 1b. Screen Privacy (FLAG_SECURE) Card
+        GlassCard(borderColor = extended.glassBorder) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(extended.emeraldContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Security,
+                            contentDescription = null,
+                            tint = extended.emerald,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = stringResource(R.string.settings_privacy_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_privacy_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Switch(
+                    checked = uiState.settings.screenPrivacyEnabled,
+                    onCheckedChange = onToggleScreenPrivacy,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = extended.emeraldDark
+                    ),
+                    modifier = Modifier.testTag("screen_privacy_switch")
+                )
             }
         }
 
@@ -604,7 +659,7 @@ fun LinkHubScreen(
                         label = {
                             Text(if (useBanglish) "App Link (Unlocked / Editable)" else "App Link (Editable)")
                         },
-                        placeholder = { Text("secretnote://open") },
+                        placeholder = { Text("ghostdrop://open") },
                         trailingIcon = {
                             Icon(
                                 imageVector = Icons.Rounded.LockOpen,
@@ -621,9 +676,9 @@ fun LinkHubScreen(
                 ShareLinkMode.SECRET_CODE -> {
                     Text(
                         text = if (useBanglish) {
-                            "Chhoto encrypted code (#eyJt...) banabe — WhatsApp chat-e clean dekhabe!"
+                            "Chhoto encrypted code (#v2=...) banabe — WhatsApp chat-e clean dekhabe!"
                         } else {
-                            "Creates a compact encrypted code (#eyJt...) that stays clean inside WhatsApp chats."
+                            "Creates a compact AES-256-GCM encrypted code (#v2=...) that stays clean in chats."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = colorScheme.onSurfaceVariant
@@ -633,9 +688,9 @@ fun LinkHubScreen(
 
             // Live Link Preview Box
             val previewOutput = if (uiState.draftMode == ShareLinkMode.SECRET_CODE) {
-                "#eyJtIjoi..."
+                "#v2=GD2..."
             } else {
-                "${uiState.previewDraftBaseUrl}#eyJtIjoi..."
+                "${uiState.previewDraftBaseUrl}#v2=GD2..."
             }
             Column(
                 modifier = Modifier
@@ -773,7 +828,7 @@ fun LinkHubScreen(
                             onClick = {
                                 val html = loadBundledWebHtml(context)
                                 if (html.isNotEmpty()) {
-                                    copyToClipboard(context, "SecretNote index.html", html)
+                                    copyToClipboard(context, "GhostDrop index.html", html)
                                     htmlCopiedBanner = true
                                 }
                             },
@@ -803,7 +858,7 @@ fun LinkHubScreen(
                             onClick = {
                                 val html = loadBundledWebHtml(context)
                                 if (html.isNotEmpty()) {
-                                    sharePlainText(context, html, "Export SecretNote index.html")
+                                    sharePlainText(context, html, "Export GhostDrop index.html")
                                 }
                             },
                             modifier = Modifier

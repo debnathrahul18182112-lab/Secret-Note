@@ -44,11 +44,11 @@ jobs:
       - name: Read App Version from app/build.gradle.kts
         id: version
         run: |
-          VERSION_NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts || echo "1.8")
-          VERSION_CODE=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts || echo "9")
+          VERSION_NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts || echo "2.0")
+          VERSION_CODE=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts || echo "11")
           echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
-          echo "Detected SecretNote v${VERSION_NAME} (Build ${VERSION_CODE})"
+          echo "Detected GhostDrop v${VERSION_NAME} (Build ${VERSION_CODE})"
 
       - name: Set up Temurin JDK 21
         uses: actions/setup-java@v4
@@ -189,7 +189,7 @@ jobs:
           BUILD_CODE="${{ steps.version.outputs.code }}"
           REPO="${{ github.repository }}"
           LATEST_URL="https://github.com/${REPO}/releases/latest/download/SecretNote-latest.apk"
-          NOTES="• Migrated to @eclipse-lab-dev & new package ID (com.secret.note)\n• Permanent GitHub Pages web reader at https://eclipse-lab-dev.github.io/Secret-Note/"
+          NOTES="• Rebranded to GhostDrop with Zero-Knowledge AES-256-GCM encryption\n• Attach up to 4 photos (EXIF/GPS stripped, 1080px WebP or 1600px)\n• Encrypted short links & 100% offline .gdrop file sharing\n• Blur-to-Reveal privacy shield, pinch-to-zoom viewer & FLAG_SECURE"
 
           cat > remote.json <<EOF
           {

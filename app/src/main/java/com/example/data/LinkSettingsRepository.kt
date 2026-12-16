@@ -33,7 +33,8 @@ data class LinkSettings(
     val githubRepo: String = "Secret-Note",
     val customBaseUrl: String = DEFAULT_WEB_BASE_URL,
     val useBanglish: Boolean = true,
-    val themeId: AppThemeId = AppThemeId.OBSIDIAN_BLUE
+    val themeId: AppThemeId = AppThemeId.OBSIDIAN_BLUE,
+    val screenPrivacyEnabled: Boolean = true
 ) {
     /**
      * Resolves the active prefix used when generating shareable links or secret codes.
@@ -104,6 +105,7 @@ class LinkSettingsRepository(private val context: Context) {
         val CUSTOM_BASE_URL = stringPreferencesKey("custom_base_url")
         val USE_BANGLISH = booleanPreferencesKey("use_banglish")
         val THEME_ID = stringPreferencesKey("theme_id")
+        val SCREEN_PRIVACY_ENABLED = booleanPreferencesKey("screen_privacy_enabled")
     }
 
     val settingsFlow: Flow<LinkSettings> = context.secretNoteDataStore.data.map { prefs ->
@@ -123,7 +125,8 @@ class LinkSettingsRepository(private val context: Context) {
             githubRepo = prefs[Keys.GITHUB_REPO] ?: "Secret-Note",
             customBaseUrl = migratedCustomUrl,
             useBanglish = prefs[Keys.USE_BANGLISH] ?: true,
-            themeId = AppThemeId.fromId(prefs[Keys.THEME_ID])
+            themeId = AppThemeId.fromId(prefs[Keys.THEME_ID]),
+            screenPrivacyEnabled = prefs[Keys.SCREEN_PRIVACY_ENABLED] ?: true
         )
     }
 
@@ -154,6 +157,12 @@ class LinkSettingsRepository(private val context: Context) {
     suspend fun setThemeId(themeId: AppThemeId) {
         context.secretNoteDataStore.edit { prefs ->
             prefs[Keys.THEME_ID] = themeId.id
+        }
+    }
+
+    suspend fun setScreenPrivacyEnabled(enabled: Boolean) {
+        context.secretNoteDataStore.edit { prefs ->
+            prefs[Keys.SCREEN_PRIVACY_ENABLED] = enabled
         }
     }
 }

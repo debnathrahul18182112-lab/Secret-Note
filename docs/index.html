@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#09090B" />
-  <title>SecretNote v1.8 — Encrypted Link Reader</title>
+  <title>GhostDrop v2.0 — Zero-Knowledge Encrypted Drops</title>
   <style>
     :root {
       --bg: #09090B;
@@ -19,6 +19,7 @@
       --indigo-bright: #818CF8;
       --indigo-soft: rgba(99, 102, 241, 0.16);
       --cyan: #22D3EE;
+      --cyan-soft: rgba(34, 211, 238, 0.12);
       --emerald: #10B981;
       --emerald-dark: #059669;
       --emerald-soft: rgba(16, 185, 129, 0.16);
@@ -26,6 +27,7 @@
       --amber-light: #FCD34D;
       --amber-soft: rgba(245, 158, 11, 0.14);
       --rose: #FDA4AF;
+      --rose-soft: rgba(244, 63, 94, 0.12);
       --text: #F8FAFC;
       --muted: #94A3B8;
     }
@@ -49,7 +51,7 @@
 
     .card {
       width: 100%;
-      max-width: 520px;
+      max-width: 560px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 24px;
@@ -138,21 +140,21 @@
       font-size: 12px;
     }
 
-    textarea, input {
+    textarea, input[type="text"], input[type="password"], select {
       width: 100%;
       background: var(--input);
       border: 1px solid var(--border);
       border-radius: 14px;
       color: var(--text);
-      padding: 13px 14px;
+      padding: 12px 14px;
       font-size: 14px;
       font-family: inherit;
       outline: none;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
-    textarea { resize: vertical; min-height: 114px; line-height: 1.55; }
-    textarea:focus, input:focus {
+    textarea { resize: vertical; min-height: 104px; line-height: 1.55; }
+    textarea:focus, input:focus, select:focus {
       border-color: var(--indigo);
       box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
     }
@@ -160,7 +162,7 @@
     .btn {
       width: 100%;
       min-height: 48px;
-      padding: 12px 16px;
+      padding: 11px 16px;
       border-radius: 14px;
       border: none;
       font-size: 14px;
@@ -172,20 +174,21 @@
       justify-content: center;
       gap: 8px;
       text-decoration: none;
-      transition: transform 0.12s ease, background 0.2s ease;
+      transition: transform 0.12s ease, background 0.2s ease, opacity 0.2s ease;
     }
 
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn:active { transform: scale(0.99); }
     .btn-primary { background: var(--indigo); color: #fff; }
-    .btn-primary:hover { background: var(--indigo-hover); }
+    .btn-primary:hover:not(:disabled) { background: var(--indigo-hover); }
     .btn-emerald { background: var(--emerald-dark); color: #fff; }
-    .btn-emerald:hover { background: var(--emerald); }
+    .btn-emerald:hover:not(:disabled) { background: var(--emerald); }
     .btn-outline {
       background: var(--card-elev);
       color: var(--text);
       border: 1px solid var(--border);
     }
-    .btn-outline:hover { border-color: var(--border-strong); }
+    .btn-outline:hover:not(:disabled) { border-color: var(--border-strong); }
 
     .btn-app {
       background: rgba(34, 211, 238, 0.1);
@@ -198,6 +201,99 @@
 
     .row { display: flex; gap: 8px; align-items: center; }
     .btn-compact { width: auto; padding: 0 16px; white-space: nowrap; }
+
+    .panel-box {
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .thumb-strip {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .thumb-item {
+      position: relative;
+      width: 78px;
+      height: 78px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .thumb-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .thumb-remove {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(0, 0, 0, 0.78);
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .option-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .chip-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--indigo-soft);
+      border-color: var(--border-strong);
+      color: var(--indigo-bright);
+    }
+
+    .dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      background: rgba(99, 102, 241, 0.06);
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .dropzone.dragover {
+      background: rgba(34, 211, 238, 0.14);
+      border-color: var(--cyan);
+      color: var(--text);
+    }
 
     .vault-banner {
       padding: 18px 16px;
@@ -224,11 +320,83 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 16px;
-      min-height: 120px;
+      min-height: 84px;
       font-size: 15px;
       line-height: 1.65;
       white-space: pre-wrap;
       word-break: break-word;
+    }
+
+    .media-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .media-card {
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .media-stage {
+      position: relative;
+      width: 100%;
+      max-height: 320px;
+      overflow: hidden;
+      background: #060608;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .media-stage img {
+      width: 100%;
+      height: 240px;
+      object-fit: cover;
+      display: block;
+      transition: filter 0.25s ease, transform 0.25s ease;
+    }
+
+    .media-stage.blurred img {
+      filter: blur(24px) brightness(0.65);
+      transform: scale(1.06);
+    }
+
+    .privacy-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.38);
+      pointer-events: none;
+    }
+
+    .privacy-pill {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(17, 17, 21, 0.88);
+      border: 1px solid var(--border-strong);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .media-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .media-bar a {
+      color: var(--emerald);
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
     }
 
     .result-box {
@@ -252,6 +420,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .read-label {
@@ -261,6 +430,26 @@
       text-transform: uppercase;
       color: var(--indigo-bright);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.94);
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      gap: 14px;
+    }
+
+    .lightbox img {
+      max-width: 100%;
+      max-height: 82vh;
+      border-radius: 12px;
+      object-fit: contain;
     }
 
     .app-cta {
@@ -297,22 +486,56 @@
           </svg>
         </div>
         <div>
-          <h1>SecretNote <span class="ver-badge">v1.8</span></h1>
-          <p class="tagline">Encrypted Link Message Sharing</p>
+          <h1>GhostDrop <span class="ver-badge">v2.0</span></h1>
+          <p class="tagline">Zero-Knowledge AES-256-GCM Drops</p>
         </div>
       </div>
-      <span class="pill">No Server • Private</span>
+      <span class="pill">Client-Side Encrypted</span>
     </header>
 
     <!-- CREATE VIEW -->
     <section id="create-view" class="section">
       <div>
-        <label for="message-input">Write Your Secret Message</label>
+        <label for="message-input">Write Your Secret Drop</label>
         <textarea
           id="message-input"
-          placeholder="Write your secret message in Bangla, English, or emojis..."
+          placeholder="Write your secret message in Bangla, English, or emojis (or attach photos)..."
         ></textarea>
-        <p id="create-error" class="status-err hidden" style="margin-top:6px;">Please write a message first.</p>
+      </div>
+
+      <!-- Photo Picker & Stripped EXIF Previews -->
+      <div class="panel-box">
+        <div class="option-row">
+          <span style="font-weight:600;">Attach Photos (EXIF Stripped, max 4)</span>
+          <span id="photo-count-label" class="mono" style="color:var(--muted);">0/4</span>
+        </div>
+        <div id="create-thumbs" class="thumb-strip hidden"></div>
+        <input id="photo-file-input" type="file" accept="image/*" multiple class="hidden" />
+        <button type="button" class="btn btn-outline" style="min-height:42px;font-size:13px;" onclick="document.getElementById('photo-file-input').click()">
+          + Select Photos (Strips GPS/EXIF)
+        </button>
+
+        <div id="quality-row" class="option-row hidden">
+          <span style="color:var(--muted);">Compression</span>
+          <div class="chip-group">
+            <button type="button" class="chip active" data-quality="1080" onclick="setQuality(1080, this)">Compact 1080px</button>
+            <button type="button" class="chip" data-quality="1600" onclick="setQuality(1600, this)">High 1600px</button>
+          </div>
+        </div>
+
+        <div class="option-row">
+          <label for="blur-default-toggle" style="margin:0;font-weight:500;">Blur-to-Reveal Privacy Shield</label>
+          <input id="blur-default-toggle" type="checkbox" checked style="width:18px;height:18px;" />
+        </div>
+
+        <div class="option-row">
+          <span style="color:var(--muted);">Auto-Expire</span>
+          <div class="chip-group">
+            <button type="button" class="chip active" data-expire="24" onclick="setExpire(24, this)">24h</button>
+            <button type="button" class="chip" data-expire="72" onclick="setExpire(72, this)">72h</button>
+            <button type="button" class="chip" data-expire="0" onclick="setExpire(0, this)">Never</button>
+          </div>
+        </div>
       </div>
 
       <div>
@@ -327,21 +550,41 @@
         />
       </div>
 
-      <button type="button" class="btn btn-primary" onclick="generateLink()">
-        Generate Shareable Link
+      <p id="create-error" class="status-err hidden"></p>
+
+      <button type="button" id="generate-btn" class="btn btn-primary" onclick="generateDrop()">
+        Generate Encrypted Drop
       </button>
 
       <div id="result-box" class="result-box hidden">
-        <p class="status-ok">Link Ready! Send this encrypted link to your friend:</p>
-        <div class="row">
+        <p id="result-status" class="status-ok">Encrypted Drop Ready! Share with your friend:</p>
+        <div id="share-url-row" class="row">
           <input id="share-url" type="text" readonly class="mono" aria-label="Generated shareable link" />
           <button type="button" id="copy-link-btn" class="btn btn-outline btn-compact" onclick="copyShareLink()">
             Copy
           </button>
         </div>
-        <button type="button" class="btn btn-emerald" onclick="shareWhatsApp()">
+        <button type="button" id="wa-share-btn" class="btn btn-emerald" onclick="shareWhatsApp()">
           Share on WhatsApp
         </button>
+        <button type="button" class="btn btn-outline" onclick="downloadGdropFile()">
+          Download .gdrop File (100% Offline)
+        </button>
+      </div>
+
+      <!-- Open Local .gdrop File Dropzone -->
+      <div id="gdrop-dropzone" class="dropzone" onclick="document.getElementById('gdrop-file-input').click()">
+        <strong>Already received a .gdrop file?</strong><br />
+        Drop it here or tap to select &amp; decrypt locally
+        <input id="gdrop-file-input" type="file" accept=".gdrop,.vnote,application/octet-stream" class="hidden" />
+      </div>
+    </section>
+
+    <!-- LOADING VIEW -->
+    <section id="loading-view" class="section hidden">
+      <div class="vault-banner" style="background:var(--indigo-soft);border-color:var(--border-strong);">
+        <h2 style="color:var(--indigo-bright);">Fetching Encrypted Bundle…</h2>
+        <p>Downloading opaque AES-256-GCM ciphertext to decrypt strictly in your browser.</p>
       </div>
     </section>
 
@@ -352,7 +595,7 @@
           <rect x="4" y="11" width="16" height="10" rx="2"></rect>
           <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
         </svg>
-        <h2>This Message Is Password Protected</h2>
+        <h2>This Drop Is Password Protected</h2>
         <p>Enter the correct password or PIN to decrypt locally in your browser</p>
       </div>
 
@@ -364,38 +607,57 @@
       />
       <p id="unlock-error" class="status-err hidden">Incorrect password. Please try again.</p>
 
-      <button type="button" class="btn btn-primary" onclick="unlockMessage()">
-        Unlock Message
+      <button type="button" class="btn btn-primary" onclick="unlockCurrentBundle()">
+        Decrypt &amp; Open
       </button>
       <button type="button" class="btn btn-outline" onclick="resetToCreate()">
-        Write a New Message
+        Lock &amp; Clear
       </button>
     </section>
 
     <!-- READ VIEW -->
     <section id="read-view" class="section hidden">
       <div class="read-header">
-        <span class="read-label">Secret Message</span>
-        <button type="button" id="copy-msg-btn" class="btn btn-outline btn-compact" style="min-height:36px;font-size:12px;" onclick="copyDecodedMessage()">
-          Copy Text
-        </button>
+        <span class="read-label">Decrypted Drop</span>
+        <div class="row">
+          <button type="button" id="toggle-reveal-all-btn" class="btn btn-outline btn-compact hidden" style="min-height:36px;font-size:12px;" onclick="toggleRevealAll()">
+            Reveal Photos
+          </button>
+          <button type="button" id="copy-msg-btn" class="btn btn-outline btn-compact" style="min-height:36px;font-size:12px;" onclick="copyDecodedMessage()">
+            Copy Text
+          </button>
+        </div>
       </div>
 
-      <div id="decoded-message" class="message-box"></div>
+      <p id="expire-badge" class="mono hidden" style="margin:0;color:var(--amber-light);font-size:11px;"></p>
+
+      <div id="decoded-message" class="message-box hidden"></div>
+      <div id="decoded-media" class="media-grid hidden"></div>
 
       <button type="button" class="btn btn-primary" onclick="resetToCreate()">
-        Write a Reply / New Message
+        Lock &amp; Write a New Drop
+      </button>
+    </section>
+
+    <!-- EXPIRED VIEW -->
+    <section id="expired-view" class="section hidden">
+      <div class="vault-banner" style="background:var(--rose-soft);border-color:rgba(244,63,94,0.35);">
+        <h2 style="color:var(--rose);">This GhostDrop Has Expired</h2>
+        <p>Its time limit elapsed, so the bundle can no longer be viewed.</p>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="resetToCreate()">
+        Create a GhostDrop
       </button>
     </section>
 
     <!-- INVALID LINK VIEW -->
     <section id="invalid-view" class="section hidden">
-      <div class="vault-banner" style="background:rgba(244,63,94,0.12);border-color:rgba(244,63,94,0.35);">
-        <h2 style="color:#FDA4AF;">Invalid SecretNote Link</h2>
-        <p>Could not decode a valid SecretNote payload from this URL. Ask the sender to resend the full link.</p>
+      <div class="vault-banner" style="background:var(--rose-soft);border-color:rgba(244,63,94,0.35);">
+        <h2 style="color:var(--rose);">Invalid or Unavailable GhostDrop</h2>
+        <p id="invalid-detail">Could not decode a valid GhostDrop payload from this link or file.</p>
       </div>
       <button type="button" class="btn btn-primary" onclick="resetToCreate()">
-        Create a SecretNote
+        Create a GhostDrop
       </button>
     </section>
 
@@ -407,69 +669,72 @@
         rel="noopener noreferrer"
         class="btn btn-app"
       >
-        Open / Download SecretNote App (HikariDeck)
+        Open / Download GhostDrop Android App
       </a>
 
       <footer class="footer">
         <span>Built by <strong>Rahul Debnath</strong> • @eclipse-lab-dev</span>
-        <span class="mono">Version 1.8</span>
+        <span class="mono">Version 2.0</span>
       </footer>
     </div>
   </main>
 
+  <!-- Zoom Lightbox -->
+  <div id="lightbox" class="lightbox hidden" onclick="if (event.target === this) closeLightbox();">
+    <img id="lightbox-img" src="" alt="Preview" />
+    <div class="row">
+      <a id="lightbox-download" class="btn btn-emerald btn-compact" download="photo.webp">Save Photo</a>
+      <button type="button" class="btn btn-outline btn-compact" onclick="closeLightbox()">Close</button>
+    </div>
+  </div>
+
   <script>
     const DEFAULT_GITHUB_WEB_URL = 'https://eclipse-lab-dev.github.io/Secret-Note/';
     const VALID_SENTINEL = 'VALID_CHECK';
-    let currentPayload = null;
 
-    function xorCipher(text, pass) {
-      if (!pass) return text;
-      let out = '';
-      for (let i = 0; i < text.length; i++) {
-        out += String.fromCharCode(text.charCodeAt(i) ^ pass.charCodeAt(i % pass.length));
-      }
-      return out;
+    // v2 Binary Envelope Constants ("GD2\x01" primary + "VN2\x01" backward compatible)
+    const MAGIC_GD2 = [0x47, 0x44, 0x32, 0x01];
+    const MAGIC_VN2 = [0x56, 0x4E, 0x32, 0x01];
+    const MODE_PASSWORD = 0x00;
+    const MODE_FRAGMENT_KEY = 0x01;
+    const MODE_OPEN_DIRECT = 0x02;
+    const SALT_LEN = 16;
+    const IV_LEN = 12;
+    const HEADER_LEN = 4 + 1 + SALT_LEN + IV_LEN;
+    const DEFAULT_OPEN_KEY_GD2 = 'GHOSTDROP_OPEN_KEY_V2';
+    const DEFAULT_OPEN_KEY_VN2 = 'VAULTNOTE_OPEN_KEY_V2';
+    const PBKDF2_ITERATIONS = 100000;
+
+    let draftMedia = [];
+    let selectedQualityPx = 1080;
+    let selectedExpireHours = 24;
+    let lastGeneratedGdropBytes = null;
+
+    let currentV1Payload = null;
+    let currentV2Envelope = null;
+    let currentFragmentKey = null;
+    let activeObjectUrls = [];
+    let photosRevealed = false;
+
+    function revokeActiveUrls() {
+      activeObjectUrls.forEach((u) => {
+        try { URL.revokeObjectURL(u); } catch (_) {}
+      });
+      activeObjectUrls = [];
     }
 
-    function encodeData(obj) {
-      const json = JSON.stringify(obj);
-      const bytes = new TextEncoder().encode(json);
-      let bin = '';
-      for (let i = 0; i < bytes.length; i++) {
-        bin += String.fromCharCode(bytes[i]);
-      }
-      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    }
+    window.addEventListener('beforeunload', revokeActiveUrls);
 
-    function sanitizeHashToken(rawHash) {
-      let cleaned = (rawHash || '').replace(/^#+/, '').trim();
-      try {
-        cleaned = decodeURIComponent(cleaned);
-      } catch (_) {
-        // Keep raw fragment if percent-decoding fails
-      }
-      cleaned = cleaned.trim();
-      // Strip trailing punctuation/whitespace WhatsApp or chat apps may attach
-      const tokenMatch = cleaned.match(/([A-Za-z0-9_+=\/-]{8,})/);
-      if (!tokenMatch) return '';
-      return tokenMatch[1].replace(/[^A-Za-z0-9_+=\/-]+$/g, '');
-    }
-
-    function decodeData(base64Url) {
-      let base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-      while (base64.length % 4) base64 += '=';
-      const bin = atob(base64);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) {
-        bytes[i] = bin.charCodeAt(i);
-      }
-      const json = new TextDecoder().decode(bytes);
-      return JSON.parse(json);
+    function showOnly(viewId) {
+      ['create-view', 'loading-view', 'locked-view', 'read-view', 'expired-view', 'invalid-view'].forEach((id) => {
+        document.getElementById(id).classList.toggle('hidden', id !== viewId);
+      });
     }
 
     function resolveShareBaseUrl() {
-      if (window.SECRETNOTE_BASE_URL && typeof window.SECRETNOTE_BASE_URL === 'string') {
-        return window.SECRETNOTE_BASE_URL.split('#')[0];
+      const override = window.GHOSTDROP_BASE_URL || window.SECRETNOTE_BASE_URL;
+      if (override && typeof override === 'string') {
+        return override.split('#')[0];
       }
       if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
         return window.location.href.split('#')[0];
@@ -477,37 +742,351 @@
       return DEFAULT_GITHUB_WEB_URL;
     }
 
-    function showOnly(viewId) {
-      ['create-view', 'locked-view', 'read-view', 'invalid-view'].forEach((id) => {
-        document.getElementById(id).classList.toggle('hidden', id !== viewId);
+    // --- Base64 helpers ---
+    function bytesToBase64Url(bytes) {
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function bytesToBase64Std(bytes) {
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    function base64ToBytes(str) {
+      let b64 = (str || '').trim().replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '');
+      while (b64.length % 4) b64 += '=';
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    function randomToken(byteLen = 24) {
+      const arr = new Uint8Array(byteLen);
+      crypto.getRandomValues(arr);
+      return bytesToBase64Url(arr);
+    }
+
+    // --- GZIP compression / decompression ---
+    async function gzipCompress(bytes) {
+      if (typeof CompressionStream === 'undefined') return bytes;
+      const cs = new CompressionStream('gzip');
+      const writer = cs.writable.getWriter();
+      writer.write(bytes);
+      writer.close();
+      return new Uint8Array(await new Response(cs.readable).arrayBuffer());
+    }
+
+    async function gzipDecompress(bytes) {
+      if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b && typeof DecompressionStream !== 'undefined') {
+        const ds = new DecompressionStream('gzip');
+        const writer = ds.writable.getWriter();
+        writer.write(bytes);
+        writer.close();
+        return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+      }
+      return bytes;
+    }
+
+    // --- Web Crypto AES-256-GCM (matches SecretNoteCodec.kt byte-for-byte) ---
+    async function deriveAesKey(secret, salt, usages) {
+      const keyMat = await crypto.subtle.importKey(
+        'raw',
+        new TextEncoder().encode(secret),
+        'PBKDF2',
+        false,
+        ['deriveKey']
+      );
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
+        keyMat,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        usages
+      );
+    }
+
+    function matchesMagic(bytes, magic) {
+      return bytes && bytes.length > HEADER_LEN + 16 &&
+        bytes[0] === magic[0] && bytes[1] === magic[1] && bytes[2] === magic[2] && bytes[3] === magic[3];
+    }
+
+    function isV2Envelope(bytes) {
+      return matchesMagic(bytes, MAGIC_GD2) || matchesMagic(bytes, MAGIC_VN2);
+    }
+
+    async function encryptV2Bundle(bundle, password, fragmentKey) {
+      let mode = MODE_OPEN_DIRECT;
+      let secret = DEFAULT_OPEN_KEY_GD2;
+      if (password && password.length > 0) {
+        mode = MODE_PASSWORD;
+        secret = password;
+      } else if (fragmentKey && fragmentKey.length > 0) {
+        mode = MODE_FRAGMENT_KEY;
+        secret = fragmentKey;
+      }
+
+      const jsonBytes = new TextEncoder().encode(JSON.stringify(bundle));
+      const compressed = await gzipCompress(jsonBytes);
+      const salt = crypto.getRandomValues(new Uint8Array(SALT_LEN));
+      const iv = crypto.getRandomValues(new Uint8Array(IV_LEN));
+      const aesKey = await deriveAesKey(secret, salt, ['encrypt']);
+      const ctBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, compressed);
+      const ct = new Uint8Array(ctBuf);
+
+      const out = new Uint8Array(HEADER_LEN + ct.length);
+      out.set(MAGIC_GD2, 0);
+      out[4] = mode;
+      out.set(salt, 5);
+      out.set(iv, 5 + SALT_LEN);
+      out.set(ct, HEADER_LEN);
+      return out;
+    }
+
+    async function decryptV2Envelope(envelopeBytes, passwordOrKey) {
+      if (!isV2Envelope(envelopeBytes)) return { status: 'invalid' };
+      const isLegacyVn2 = matchesMagic(envelopeBytes, MAGIC_VN2);
+      const mode = envelopeBytes[4];
+      const salt = envelopeBytes.slice(5, 5 + SALT_LEN);
+      const iv = envelopeBytes.slice(5 + SALT_LEN, HEADER_LEN);
+      const ciphertext = envelopeBytes.slice(HEADER_LEN);
+
+      let secret = null;
+      if (mode === MODE_PASSWORD) {
+        if (!passwordOrKey) return { status: 'password_required' };
+        secret = passwordOrKey;
+      } else if (mode === MODE_FRAGMENT_KEY) {
+        if (!passwordOrKey) return { status: 'password_required' };
+        secret = passwordOrKey;
+      } else if (mode === MODE_OPEN_DIRECT) {
+        secret = isLegacyVn2 ? DEFAULT_OPEN_KEY_VN2 : DEFAULT_OPEN_KEY_GD2;
+      } else {
+        return { status: 'invalid' };
+      }
+
+      let plainBytes;
+      try {
+        const aesKey = await deriveAesKey(secret, salt, ['decrypt']);
+        const buf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, ciphertext);
+        plainBytes = new Uint8Array(buf);
+      } catch (_) {
+        return { status: mode === MODE_PASSWORD ? 'wrong_password' : 'invalid' };
+      }
+
+      try {
+        const unzipped = await gzipDecompress(plainBytes);
+        const bundle = JSON.parse(new TextDecoder().decode(unzipped));
+        if (bundle.expireHours > 0 && bundle.createdAt > 0) {
+          const expiresAt = bundle.createdAt + bundle.expireHours * 3600000;
+          if (Date.now() > expiresAt) return { status: 'expired' };
+        }
+        return { status: 'ok', bundle };
+      } catch (_) {
+        return { status: 'invalid' };
+      }
+    }
+
+    // --- Photo Picking & EXIF Stripping via Canvas ---
+    function setQuality(px, btn) {
+      selectedQualityPx = px;
+      btn.parentElement.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function setExpire(hours, btn) {
+      selectedExpireHours = hours;
+      btn.parentElement.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function renderCreateThumbs() {
+      const strip = document.getElementById('create-thumbs');
+      const countEl = document.getElementById('photo-count-label');
+      const qualityRow = document.getElementById('quality-row');
+      countEl.textContent = draftMedia.length + '/4';
+      strip.innerHTML = '';
+      if (draftMedia.length === 0) {
+        strip.classList.add('hidden');
+        qualityRow.classList.add('hidden');
+        return;
+      }
+      strip.classList.remove('hidden');
+      qualityRow.classList.remove('hidden');
+      draftMedia.forEach((item, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'thumb-item';
+        const img = document.createElement('img');
+        img.src = item.previewUrl;
+        img.alt = item.name;
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'thumb-remove';
+        rm.textContent = '×';
+        rm.onclick = () => {
+          draftMedia.splice(idx, 1);
+          renderCreateThumbs();
+        };
+        wrap.appendChild(img);
+        wrap.appendChild(rm);
+        strip.appendChild(wrap);
       });
     }
 
-    function generateLink() {
+    async function processSelectedPhoto(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, selectedQualityPx / Math.max(img.width, img.height));
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            let dataUrl = canvas.toDataURL('image/webp', 0.82);
+            let mime = 'image/webp';
+            let ext = 'webp';
+            if (!dataUrl.startsWith('data:image/webp')) {
+              dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+              mime = 'image/jpeg';
+              ext = 'jpg';
+            }
+            const b64 = dataUrl.split(',')[1];
+            resolve({ mime, ext, dataUrl, data: b64, previewUrl: dataUrl, name: 'img.' + ext });
+          };
+          img.onerror = () => resolve(null);
+          img.src = reader.result;
+        };
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById('photo-file-input').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      for (const f of files) {
+        if (draftMedia.length >= 4) break;
+        const processed = await processSelectedPhoto(f);
+        if (processed) draftMedia.push(processed);
+      }
+      e.target.value = '';
+      renderCreateThumbs();
+    });
+
+    // --- Relay Upload / Fetch ---
+    async function uploadToRelay(envelopeBytes) {
+      const resp = await fetch('https://bytebin.lucko.me/post', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: envelopeBytes
+      });
+      if (!resp.ok) throw new Error('Relay HTTP ' + resp.status);
+      const data = await resp.json();
+      if (!data || !data.key) throw new Error('Missing relay key');
+      return { blobId: data.key, relayCode: 'bb' };
+    }
+
+    async function fetchRelayBlob(blobId, relayCode) {
+      const url = (relayCode === 'prs' || relayCode === 'pasters')
+        ? 'https://paste.rs/' + blobId
+        : 'https://bytebin.lucko.me/' + blobId;
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error('Relay returned HTTP ' + resp.status);
+      const bytes = new Uint8Array(await resp.arrayBuffer());
+      if (isV2Envelope(bytes)) return bytes;
+      const text = new TextDecoder().decode(bytes).trim();
+      const b64 = text.startsWith('GD2B64:') ? text.slice(7).trim() : text;
+      return base64ToBytes(b64);
+    }
+
+    async function generateDrop() {
       const msg = document.getElementById('message-input').value.trim();
       const pass = document.getElementById('password-input').value;
       const errEl = document.getElementById('create-error');
+      const btn = document.getElementById('generate-btn');
 
-      if (!msg) {
+      if (!msg && draftMedia.length === 0) {
+        errEl.textContent = 'Please write a message or attach at least one photo.';
         errEl.classList.remove('hidden');
         return;
       }
       errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Encrypting…';
 
-      const hasPass = pass.length > 0;
-      const payload = {
-        m: hasPass ? xorCipher(msg, pass) : msg,
-        p: hasPass,
-        v: hasPass ? xorCipher(VALID_SENTINEL, pass) : ''
-      };
+      try {
+        const bundle = {
+          v: 2,
+          t: msg,
+          createdAt: Date.now(),
+          expireHours: selectedExpireHours,
+          blurDefault: document.getElementById('blur-default-toggle').checked,
+          media: draftMedia.map((m, i) => ({
+            mime: m.mime,
+            name: 'img_' + (i + 1) + '.' + m.ext,
+            data: m.data
+          }))
+        };
 
-      const encoded = encodeData(payload);
-      const shareUrl = resolveShareBaseUrl() + '#' + encoded;
+        lastGeneratedGdropBytes = await encryptV2Bundle(bundle, pass, null);
+        const resultBox = document.getElementById('result-box');
+        const urlRow = document.getElementById('share-url-row');
+        const waBtn = document.getElementById('wa-share-btn');
+        const statusEl = document.getElementById('result-status');
 
-      document.getElementById('share-url').value = shareUrl;
-      document.getElementById('result-box').classList.remove('hidden');
+        if (bundle.media.length === 0) {
+          const link = resolveShareBaseUrl() + '#v2=' + bytesToBase64Url(lastGeneratedGdropBytes);
+          document.getElementById('share-url').value = link;
+          statusEl.textContent = 'Encrypted Drop Ready! Share with your friend:';
+          urlRow.classList.remove('hidden');
+          waBtn.classList.remove('hidden');
+        } else {
+          btn.textContent = 'Uploading Ciphertext…';
+          try {
+            const fragKey = pass.length === 0 ? randomToken(24) : null;
+            const relayBytes = await encryptV2Bundle(bundle, pass, fragKey);
+            const up = await uploadToRelay(relayBytes);
+            let frag = 'b=' + up.blobId + '&r=' + up.relayCode;
+            if (fragKey) frag += '&k=' + fragKey;
+            const link = resolveShareBaseUrl() + '#' + frag;
+            document.getElementById('share-url').value = link;
+            statusEl.textContent = 'Encrypted Photo Drop Ready! Share link or .gdrop file:';
+            urlRow.classList.remove('hidden');
+            waBtn.classList.remove('hidden');
+          } catch (uploadErr) {
+            statusEl.textContent = 'Relay unreachable — use "Download .gdrop File" below to share 100% offline:';
+            urlRow.classList.add('hidden');
+            waBtn.classList.add('hidden');
+          }
+        }
+        resultBox.classList.remove('hidden');
+      } catch (e) {
+        errEl.textContent = 'Encryption failed: ' + (e.message || 'Unknown error');
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generate Encrypted Drop';
+      }
     }
 
+    function downloadGdropFile() {
+      if (!lastGeneratedGdropBytes) return;
+      const blob = new Blob([lastGeneratedGdropBytes], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'GhostDrop_' + Date.now() + '.gdrop';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // --- Copy & Share ---
     function copyText(text, btnId, defaultLabel) {
       const done = () => {
         const btn = document.getElementById(btnId);
@@ -552,7 +1131,7 @@
     function shareWhatsApp() {
       const url = document.getElementById('share-url').value;
       if (!url) return;
-      const fullText = 'Tomar jonno ekta secret message pathiyechi 👇\n' + url;
+      const fullText = 'Tomar jonno ekta GhostDrop pathiyechi 👇\n' + url;
       if (window.AndroidBridge && typeof window.AndroidBridge.shareWhatsApp === 'function') {
         window.AndroidBridge.shareWhatsApp(fullText);
         return;
@@ -560,24 +1139,188 @@
       window.open('https://wa.me/?text=' + encodeURIComponent(fullText), '_blank', 'noopener');
     }
 
-    function unlockMessage() {
-      if (!currentPayload) return;
-      const pass = document.getElementById('unlock-password').value;
-      const errEl = document.getElementById('unlock-error');
+    // --- Render Decrypted Bundle ---
+    function displayUnlockedBundle(bundle) {
+      revokeActiveUrls();
+      const msgBox = document.getElementById('decoded-message');
+      const copyBtn = document.getElementById('copy-msg-btn');
+      const mediaGrid = document.getElementById('decoded-media');
+      const revealBtn = document.getElementById('toggle-reveal-all-btn');
+      const expireBadge = document.getElementById('expire-badge');
 
-      if (!pass || xorCipher(currentPayload.v || '', pass) !== VALID_SENTINEL) {
-        errEl.classList.remove('hidden');
-        return;
+      if (bundle.expireHours > 0) {
+        expireBadge.textContent = 'Auto-expires ' + bundle.expireHours + 'h after creation';
+        expireBadge.classList.remove('hidden');
+      } else {
+        expireBadge.classList.add('hidden');
       }
 
-      errEl.classList.add('hidden');
-      const plaintext = xorCipher(currentPayload.m || '', pass);
-      document.getElementById('decoded-message').textContent = plaintext;
+      if (bundle.t && bundle.t.trim().length > 0) {
+        msgBox.textContent = bundle.t;
+        msgBox.classList.remove('hidden');
+        copyBtn.classList.remove('hidden');
+      } else {
+        msgBox.textContent = '';
+        msgBox.classList.add('hidden');
+        copyBtn.classList.add('hidden');
+      }
+
+      mediaGrid.innerHTML = '';
+      const mediaList = Array.isArray(bundle.media) ? bundle.media : [];
+      if (mediaList.length > 0) {
+        mediaGrid.classList.remove('hidden');
+        revealBtn.classList.remove('hidden');
+        photosRevealed = !bundle.blurDefault;
+        updateRevealAllButton();
+
+        mediaList.forEach((m, idx) => {
+          const bytes = base64ToBytes(m.data);
+          const blob = new Blob([bytes], { type: m.mime || 'image/webp' });
+          const objUrl = URL.createObjectURL(blob);
+          activeObjectUrls.push(objUrl);
+
+          const card = document.createElement('div');
+          card.className = 'media-card';
+
+          const stage = document.createElement('div');
+          stage.className = 'media-stage' + (photosRevealed ? '' : ' blurred');
+
+          const img = document.createElement('img');
+          img.src = objUrl;
+          img.alt = m.name || ('Photo ' + (idx + 1));
+
+          const overlay = document.createElement('div');
+          overlay.className = 'privacy-overlay' + (photosRevealed ? ' hidden' : '');
+          overlay.innerHTML = '<span class="privacy-pill">Hold to Peek or tap Reveal</span>';
+
+          let holdTimer = null;
+          stage.onpointerdown = () => {
+            if (!photosRevealed) {
+              stage.classList.remove('blurred');
+              overlay.classList.add('hidden');
+            }
+          };
+          stage.onpointerup = () => {
+            if (!photosRevealed) {
+              stage.classList.add('blurred');
+              overlay.classList.remove('hidden');
+            }
+          };
+          stage.onpointerleave = () => {
+            if (!photosRevealed) {
+              stage.classList.add('blurred');
+              overlay.classList.remove('hidden');
+            }
+          };
+          stage.onclick = () => {
+            if (photosRevealed) {
+              openLightbox(objUrl, m.name || 'photo.webp');
+            }
+          };
+
+          stage.appendChild(img);
+          stage.appendChild(overlay);
+
+          const bar = document.createElement('div');
+          bar.className = 'media-bar';
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'mono';
+          nameSpan.textContent = m.name || ('img_' + (idx + 1) + '.webp');
+          const dlLink = document.createElement('a');
+          dlLink.href = objUrl;
+          dlLink.download = m.name || 'photo.webp';
+          dlLink.textContent = 'Save Photo';
+          bar.appendChild(nameSpan);
+          bar.appendChild(dlLink);
+
+          card.appendChild(stage);
+          card.appendChild(bar);
+          mediaGrid.appendChild(card);
+        });
+      } else {
+        mediaGrid.classList.add('hidden');
+        revealBtn.classList.add('hidden');
+      }
+
       showOnly('read-view');
     }
 
+    function updateRevealAllButton() {
+      const btn = document.getElementById('toggle-reveal-all-btn');
+      btn.textContent = photosRevealed ? 'Hide Photos' : 'Reveal Photos';
+    }
+
+    function toggleRevealAll() {
+      photosRevealed = !photosRevealed;
+      updateRevealAllButton();
+      document.querySelectorAll('#decoded-media .media-stage').forEach((stage) => {
+        stage.classList.toggle('blurred', !photosRevealed);
+        const ov = stage.querySelector('.privacy-overlay');
+        if (ov) ov.classList.toggle('hidden', photosRevealed);
+      });
+    }
+
+    function openLightbox(url, filename) {
+      document.getElementById('lightbox-img').src = url;
+      const dl = document.getElementById('lightbox-download');
+      dl.href = url;
+      dl.download = filename;
+      document.getElementById('lightbox').classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.add('hidden');
+      document.getElementById('lightbox-img').src = '';
+    }
+
+    // --- Unlock Flow (v1 XOR & v2 AES-256-GCM) ---
+    function xorCipher(text, pass) {
+      if (!pass) return text;
+      let out = '';
+      for (let i = 0; i < text.length; i++) {
+        out += String.fromCharCode(text.charCodeAt(i) ^ pass.charCodeAt(i % pass.length));
+      }
+      return out;
+    }
+
+    async function unlockCurrentBundle() {
+      const pass = document.getElementById('unlock-password').value;
+      const errEl = document.getElementById('unlock-error');
+
+      if (currentV1Payload) {
+        if (!pass || xorCipher(currentV1Payload.v || '', pass) !== VALID_SENTINEL) {
+          errEl.classList.remove('hidden');
+          return;
+        }
+        errEl.classList.add('hidden');
+        displayUnlockedBundle({ t: xorCipher(currentV1Payload.m || '', pass), expireHours: 0, blurDefault: false, media: [] });
+        return;
+      }
+
+      if (currentV2Envelope) {
+        if (!pass) {
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const res = await decryptV2Envelope(currentV2Envelope, pass);
+        if (res.status === 'ok') {
+          errEl.classList.add('hidden');
+          displayUnlockedBundle(res.bundle);
+        } else if (res.status === 'expired') {
+          showOnly('expired-view');
+        } else {
+          errEl.classList.remove('hidden');
+        }
+      }
+    }
+
     function resetToCreate() {
-      currentPayload = null;
+      revokeActiveUrls();
+      closeLightbox();
+      currentV1Payload = null;
+      currentV2Envelope = null;
+      currentFragmentKey = null;
+      lastGeneratedGdropBytes = null;
       if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
         history.replaceState(null, '', window.location.pathname + window.location.search);
       } else {
@@ -588,34 +1331,132 @@
       document.getElementById('unlock-password').value = '';
       document.getElementById('unlock-error').classList.add('hidden');
       document.getElementById('result-box').classList.add('hidden');
+      draftMedia = [];
+      renderCreateThumbs();
       showOnly('create-view');
     }
 
-    function loadFromHash() {
+    // --- Open v2 Envelope ---
+    async function openEnvelopeBytes(envelopeBytes, fragKey) {
+      if (!isV2Envelope(envelopeBytes)) {
+        showOnly('invalid-view');
+        return;
+      }
+      currentV1Payload = null;
+      currentV2Envelope = envelopeBytes;
+      currentFragmentKey = fragKey || null;
+
+      if (envelopeBytes[4] === MODE_PASSWORD) {
+        document.getElementById('unlock-password').value = '';
+        document.getElementById('unlock-error').classList.add('hidden');
+        showOnly('locked-view');
+        return;
+      }
+
+      const res = await decryptV2Envelope(envelopeBytes, fragKey);
+      if (res.status === 'ok') {
+        displayUnlockedBundle(res.bundle);
+      } else if (res.status === 'expired') {
+        showOnly('expired-view');
+      } else {
+        showOnly('invalid-view');
+      }
+    }
+
+    // --- File Open & Drag-Drop (.gdrop / .vnote) ---
+    async function handleGdropFile(file) {
+      if (!file) return;
+      showOnly('loading-view');
+      try {
+        const buf = new Uint8Array(await file.arrayBuffer());
+        await openEnvelopeBytes(buf, null);
+      } catch (_) {
+        showOnly('invalid-view');
+      }
+    }
+
+    document.getElementById('gdrop-file-input').addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (f) handleGdropFile(f);
+    });
+
+    const dz = document.getElementById('gdrop-dropzone');
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dz.classList.remove('dragover');
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) handleGdropFile(f);
+    });
+
+    // --- Hash Router (#b=..., #v2=..., #v1=..., #eyJt...) ---
+    async function loadFromHash() {
       const rawHash = window.location.hash || '';
       if (!rawHash || rawHash === '#') {
         showOnly('create-view');
         return;
       }
-      const token = sanitizeHashToken(rawHash);
-      if (!token) {
+
+      let frag = rawHash.replace(/^#+/, '').trim();
+      try { frag = decodeURIComponent(frag); } catch (_) {}
+
+      // 1. Relay blob link: b=<blobId>&r=<relay>(&k=<key>)
+      if (frag.includes('b=')) {
+        const params = new URLSearchParams(frag);
+        const blobId = (params.get('b') || '').replace(/[^A-Za-z0-9_-]+$/g, '');
+        const relayCode = (params.get('r') || 'bb').trim();
+        const fragKey = params.get('k') || null;
+        if (blobId) {
+          showOnly('loading-view');
+          try {
+            const bytes = await fetchRelayBlob(blobId, relayCode);
+            await openEnvelopeBytes(bytes, fragKey);
+          } catch (err) {
+            document.getElementById('invalid-detail').textContent = 'Encrypted relay blob expired or unavailable.';
+            showOnly('invalid-view');
+          }
+          return;
+        }
+      }
+
+      // 2. Inline v2=#v2=<base64url>
+      const v2Match = frag.match(/(?:^|&)v2=([A-Za-z0-9_-]{16,})/);
+      if (v2Match) {
+        try {
+          const bytes = base64ToBytes(v2Match[1]);
+          await openEnvelopeBytes(bytes, null);
+          return;
+        } catch (_) {
+          showOnly('invalid-view');
+          return;
+        }
+      }
+
+      // 3. v1 or legacy #eyJt...
+      let v1Token = frag.startsWith('v1=') ? frag.slice(3) : frag;
+      const tokenMatch = v1Token.match(/([A-Za-z0-9_+=\/-]{8,})/);
+      if (!tokenMatch) {
         showOnly('invalid-view');
         return;
       }
+      v1Token = tokenMatch[1].replace(/[^A-Za-z0-9_+=\/-]+$/g, '');
       try {
-        const parsed = decodeData(token);
+        const jsonStr = new TextDecoder().decode(base64ToBytes(v1Token));
+        const parsed = JSON.parse(jsonStr);
         if (!parsed || typeof parsed.m !== 'string') {
           showOnly('invalid-view');
           return;
         }
-        currentPayload = parsed;
+        currentV2Envelope = null;
+        currentV1Payload = parsed;
         if (parsed.p === true) {
           document.getElementById('unlock-password').value = '';
           document.getElementById('unlock-error').classList.add('hidden');
           showOnly('locked-view');
         } else {
-          document.getElementById('decoded-message').textContent = parsed.m;
-          showOnly('read-view');
+          displayUnlockedBundle({ t: parsed.m, expireHours: 0, blurDefault: false, media: [] });
         }
       } catch (_) {
         showOnly('invalid-view');
@@ -623,7 +1464,7 @@
     }
 
     document.getElementById('unlock-password').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') unlockMessage();
+      if (e.key === 'Enter') unlockCurrentBundle();
     });
 
     window.addEventListener('hashchange', loadFromHash);

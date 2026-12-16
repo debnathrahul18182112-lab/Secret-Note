@@ -1,9 +1,8 @@
 {
-  "latestVersion": "1.8",
-  "latestVersionCode": 9,
-  "versionName": "1.8",
-  "versionCode": 9,
-  "releaseNotes": "• Migrated to @eclipse-lab-dev & new package ID (com.secret.note)\n• Permanent GitHub Pages web reader at https://eclipse-lab-dev.github.io/Secret-Note/",
+  "latestVersion": "2.0",
+  "latestVersionCode": 10,
+  "latestVersionName": "2.0",
+  "releaseNotes": "• Rebranded to GhostDrop with Zero-Knowledge AES-256-GCM encryption\n• Encrypted multi-photo drops with EXIF stripping & Blur-to-Reveal Privacy Shield\n• Offline .gdrop file sharing & encrypted relay short links\n• Screen Privacy (FLAG_SECURE) screenshot protection",
   "apkUrl": "https://github.com/eclipse-lab-dev/Secret-Note/releases/latest/download/SecretNote-latest.apk",
   "downloadUrl": "https://github.com/eclipse-lab-dev/Secret-Note/releases/latest/download/SecretNote-latest.apk"
 }

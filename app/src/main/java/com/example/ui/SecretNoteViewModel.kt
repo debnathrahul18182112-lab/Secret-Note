@@ -1,26 +1,37 @@
 package com.example.ui
 
 import android.app.Application
+import android.content.Intent
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AppUpdateChecker
-import com.example.data.DecodeLinkResult
+import com.example.data.AttachedMediaDraft
+import com.example.data.DecodedMediaItem
+import com.example.data.DecryptV2Result
+import com.example.data.EncryptedRelayClient
+import com.example.data.ImageQualityPreset
 import com.example.data.LinkSettings
 import com.example.data.LinkSettingsRepository
+import com.example.data.MediaAttachmentHelper
+import com.example.data.ParsedVaultInput
 import com.example.data.RemoteUpdateInfo
 import com.example.data.SecretNoteCodec
 import com.example.data.SecretPayload
 import com.example.data.ShareLinkMode
 import com.example.data.UnlockResult
 import com.example.data.UpdateCheckState
+import com.example.data.VaultNoteBundle
 import com.example.eclipse.EclipseAppConfig
 import com.example.eclipse.EclipseRemoteManager
 import com.example.ui.theme.AppThemeId
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class SecretNoteTab {
     CREATE,
@@ -31,16 +42,45 @@ enum class SecretNoteTab {
 
 sealed interface OpenMessageState {
     data object Idle : OpenMessageState
+    data object LoadingRelay : OpenMessageState
     data object InvalidLink : OpenMessageState
+    data object Expired : OpenMessageState
+
     data class Locked(
-        val payload: SecretPayload,
+        val v1Payload: SecretPayload? = null,
+        val v2EnvelopeBytes: ByteArray? = null,
+        val fragmentKey: String? = null,
         val passwordInput: String = "",
         val showWrongPasswordError: Boolean = false
-    ) : OpenMessageState
+    ) : OpenMessageState {
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other !is Locked) return false
+            return v1Payload == other.v1Payload &&
+                (v2EnvelopeBytes contentEquals other.v2EnvelopeBytes) &&
+                fragmentKey == other.fragmentKey &&
+                passwordInput == other.passwordInput &&
+                showWrongPasswordError == other.showWrongPasswordError
+        }
+
+        override fun hashCode(): Int {
+            var result = v1Payload?.hashCode() ?: 0
+            result = 31 * result + (v2EnvelopeBytes?.contentHashCode() ?: 0)
+            result = 31 * result + (fragmentKey?.hashCode() ?: 0)
+            result = 31 * result + passwordInput.hashCode()
+            result = 31 * result + showWrongPasswordError.hashCode()
+            return result
+        }
+    }
 
     data class Unlocked(
         val message: String,
-        val wasPasswordProtected: Boolean
+        val wasPasswordProtected: Boolean,
+        val mediaItems: List<DecodedMediaItem> = emptyList(),
+        val createdAtMs: Long = 0L,
+        val expireHours: Int = 0,
+        val blurDefault: Boolean = true,
+        val isRevealed: Boolean = false
     ) : OpenMessageState
 }
 
@@ -50,10 +90,19 @@ data class SecretNoteUiState(
     // Create tab state
     val messageInput: String = "",
     val passwordInput: String = "",
+    val attachedDrafts: List<AttachedMediaDraft> = emptyList(),
+    val isProcessingPhotos: Boolean = false,
+    val imageQualityPreset: ImageQualityPreset = ImageQualityPreset.COMPACT_1080,
+    val blurDefault: Boolean = true,
+    val expireHours: Int = 24,
     val showCreateEmptyError: Boolean = false,
-    val generatedPayload: String? = null,
+    val isGeneratingDrop: Boolean = false,
+    val relayUploadError: String? = null,
+    val generatedFragmentBody: String? = null,
     val generatedLink: String? = null,
     val generatedHasPassword: Boolean = false,
+    val generatedMediaCount: Int = 0,
+    val generatedGdropBytes: ByteArray? = null,
     // Open tab state
     val linkInput: String = "",
     val openState: OpenMessageState = OpenMessageState.Idle,
@@ -84,8 +133,80 @@ data class SecretNoteUiState(
             githubRepo = draftGithubRepo,
             customBaseUrl = LinkSettings.DEFAULT_WEB_BASE_URL,
             useBanglish = settings.useBanglish,
-            themeId = settings.themeId
+            themeId = settings.themeId,
+            screenPrivacyEnabled = settings.screenPrivacyEnabled
         ).resolveBaseUrl(eclipseConfig.remoteDefaultWebReaderUrl())
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is SecretNoteUiState) return false
+        return activeTab == other.activeTab &&
+            showLabsScreen == other.showLabsScreen &&
+            messageInput == other.messageInput &&
+            passwordInput == other.passwordInput &&
+            attachedDrafts == other.attachedDrafts &&
+            isProcessingPhotos == other.isProcessingPhotos &&
+            imageQualityPreset == other.imageQualityPreset &&
+            blurDefault == other.blurDefault &&
+            expireHours == other.expireHours &&
+            showCreateEmptyError == other.showCreateEmptyError &&
+            isGeneratingDrop == other.isGeneratingDrop &&
+            relayUploadError == other.relayUploadError &&
+            generatedFragmentBody == other.generatedFragmentBody &&
+            generatedLink == other.generatedLink &&
+            generatedHasPassword == other.generatedHasPassword &&
+            generatedMediaCount == other.generatedMediaCount &&
+            (generatedGdropBytes contentEquals other.generatedGdropBytes) &&
+            linkInput == other.linkInput &&
+            openState == other.openState &&
+            settings == other.settings &&
+            draftMode == other.draftMode &&
+            draftAppLinkUrl == other.draftAppLinkUrl &&
+            draftGithubUser == other.draftGithubUser &&
+            draftGithubRepo == other.draftGithubRepo &&
+            draftCustomUrl == other.draftCustomUrl &&
+            settingsSavedBanner == other.settingsSavedBanner &&
+            eclipseConfig == other.eclipseConfig &&
+            isRefreshingRemote == other.isRefreshingRemote &&
+            remoteBannerDismissed == other.remoteBannerDismissed &&
+            updateState == other.updateState &&
+            showUpdateDialog == other.showUpdateDialog
+    }
+
+    override fun hashCode(): Int {
+        var result = activeTab.hashCode()
+        result = 31 * result + showLabsScreen.hashCode()
+        result = 31 * result + messageInput.hashCode()
+        result = 31 * result + passwordInput.hashCode()
+        result = 31 * result + attachedDrafts.hashCode()
+        result = 31 * result + isProcessingPhotos.hashCode()
+        result = 31 * result + imageQualityPreset.hashCode()
+        result = 31 * result + blurDefault.hashCode()
+        result = 31 * result + expireHours
+        result = 31 * result + showCreateEmptyError.hashCode()
+        result = 31 * result + isGeneratingDrop.hashCode()
+        result = 31 * result + (relayUploadError?.hashCode() ?: 0)
+        result = 31 * result + (generatedFragmentBody?.hashCode() ?: 0)
+        result = 31 * result + (generatedLink?.hashCode() ?: 0)
+        result = 31 * result + generatedHasPassword.hashCode()
+        result = 31 * result + generatedMediaCount
+        result = 31 * result + (generatedGdropBytes?.contentHashCode() ?: 0)
+        result = 31 * result + linkInput.hashCode()
+        result = 31 * result + openState.hashCode()
+        result = 31 * result + settings.hashCode()
+        result = 31 * result + draftMode.hashCode()
+        result = 31 * result + draftAppLinkUrl.hashCode()
+        result = 31 * result + draftGithubUser.hashCode()
+        result = 31 * result + draftGithubRepo.hashCode()
+        result = 31 * result + draftCustomUrl.hashCode()
+        result = 31 * result + settingsSavedBanner.hashCode()
+        result = 31 * result + eclipseConfig.hashCode()
+        result = 31 * result + isRefreshingRemote.hashCode()
+        result = 31 * result + remoteBannerDismissed.hashCode()
+        result = 31 * result + updateState.hashCode()
+        result = 31 * result + showUpdateDialog.hashCode()
+        return result
+    }
 }
 
 class SecretNoteViewModel(application: Application) : AndroidViewModel(application) {
@@ -108,8 +229,8 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
             repository.settingsFlow.collect { savedSettings ->
                 _uiState.update { current ->
                     val remoteUrl = current.eclipseConfig.remoteDefaultWebReaderUrl()
-                    val updatedLink = current.generatedPayload?.let { payload ->
-                        SecretNoteCodec.buildShareLink(savedSettings.resolveBaseUrl(remoteUrl), payload)
+                    val updatedLink = current.generatedFragmentBody?.let { frag ->
+                        SecretNoteCodec.buildV2ShareLink(savedSettings.resolveBaseUrl(remoteUrl), frag)
                     }
                     if (!hasInitializedDrafts) {
                         hasInitializedDrafts = true
@@ -136,10 +257,10 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
             eclipseRemoteManager.config.collect { remoteConfig ->
                 _uiState.update { current ->
                     val bannerChanged = remoteConfig.banner != current.eclipseConfig.banner
-                    val updatedLink = current.generatedPayload?.let { payload ->
-                        SecretNoteCodec.buildShareLink(
+                    val updatedLink = current.generatedFragmentBody?.let { frag ->
+                        SecretNoteCodec.buildV2ShareLink(
                             current.settings.resolveBaseUrl(remoteConfig.remoteDefaultWebReaderUrl()),
-                            payload
+                            frag
                         )
                     }
                     current.copy(
@@ -162,10 +283,7 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun onAppResume() {
-        // 1. Throttled Eclipse Core remote refresh (15s cooldown in EclipseRemoteManager)
         refreshEclipseRemote(force = false)
-
-        // 2. Throttled non-blocking auto update check (30-minute cooldown)
         val now = System.currentTimeMillis()
         if ((now - lastAutoUpdateCheckMs) >= UPDATE_RESUME_COOLDOWN_MS) {
             checkForAppUpdate(silent = true)
@@ -203,19 +321,15 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
         lastAutoUpdateCheckMs = System.currentTimeMillis()
         viewModelScope.launch {
             if (!silent) {
-                _uiState.update {
-                    it.copy(updateState = UpdateCheckState.Checking)
-                }
+                _uiState.update { it.copy(updateState = UpdateCheckState.Checking) }
             }
             val result = AppUpdateChecker.checkForUpdate()
             _uiState.update { current ->
                 when {
-                    result is UpdateCheckState.UpdateAvailable -> {
-                        current.copy(
-                            updateState = result,
-                            showUpdateDialog = true
-                        )
-                    }
+                    result is UpdateCheckState.UpdateAvailable -> current.copy(
+                        updateState = result,
+                        showUpdateDialog = true
+                    )
                     silent -> current.copy(updateState = UpdateCheckState.Idle)
                     else -> current.copy(updateState = result)
                 }
@@ -323,19 +437,75 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    fun setScreenPrivacyEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setScreenPrivacyEnabled(enabled)
+        }
+    }
+
     // --- Create Tab Actions ---
 
     fun updateMessageInput(value: String) {
         _uiState.update {
             it.copy(
                 messageInput = value,
-                showCreateEmptyError = false
+                showCreateEmptyError = false,
+                relayUploadError = null
             )
         }
     }
 
     fun updatePasswordInput(value: String) {
-        _uiState.update { it.copy(passwordInput = value) }
+        _uiState.update { it.copy(passwordInput = value, relayUploadError = null) }
+    }
+
+    fun addPickedImages(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        val existingCount = _uiState.value.attachedDrafts.size
+        val remainingSlots = (MediaAttachmentHelper.MAX_ATTACHMENTS - existingCount).coerceAtLeast(0)
+        if (remainingSlots == 0) return
+
+        val toLoad = uris.take(remainingSlots)
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isProcessingPhotos = true,
+                    showCreateEmptyError = false,
+                    relayUploadError = null
+                )
+            }
+            val appCtx = getApplication<Application>().applicationContext
+            val processed = toLoad.mapNotNull { uri ->
+                MediaAttachmentHelper.processPickedImage(appCtx, uri)
+            }
+            _uiState.update { current ->
+                current.copy(
+                    attachedDrafts = (current.attachedDrafts + processed).take(MediaAttachmentHelper.MAX_ATTACHMENTS),
+                    isProcessingPhotos = false
+                )
+            }
+        }
+    }
+
+    fun removeAttachedImage(draftId: String) {
+        _uiState.update { current ->
+            current.copy(
+                attachedDrafts = current.attachedDrafts.filterNot { it.id == draftId },
+                relayUploadError = null
+            )
+        }
+    }
+
+    fun setQualityPreset(preset: ImageQualityPreset) {
+        _uiState.update { it.copy(imageQualityPreset = preset) }
+    }
+
+    fun setBlurDefault(enabled: Boolean) {
+        _uiState.update { it.copy(blurDefault = enabled) }
+    }
+
+    fun setExpireHours(hours: Int) {
+        _uiState.update { it.copy(expireHours = hours) }
     }
 
     fun clearCreateForm() {
@@ -343,39 +513,209 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
             it.copy(
                 messageInput = "",
                 passwordInput = "",
+                attachedDrafts = emptyList(),
+                isProcessingPhotos = false,
                 showCreateEmptyError = false,
-                generatedPayload = null,
+                isGeneratingDrop = false,
+                relayUploadError = null,
+                generatedFragmentBody = null,
                 generatedLink = null,
-                generatedHasPassword = false
+                generatedHasPassword = false,
+                generatedMediaCount = 0,
+                generatedGdropBytes = null
             )
         }
     }
 
     fun generateShareLink() {
         val current = _uiState.value
+        if (current.isGeneratingDrop || current.isProcessingPhotos) return
+
         val trimmedMessage = current.messageInput.trim()
-        if (trimmedMessage.isEmpty()) {
+        if (trimmedMessage.isEmpty() && current.attachedDrafts.isEmpty()) {
             _uiState.update { it.copy(showCreateEmptyError = true) }
             return
         }
-        val encoded = SecretNoteCodec.encodePayload(
-            message = trimmedMessage,
-            password = current.passwordInput
-        )
-        val link = SecretNoteCodec.buildShareLink(current.activeBaseUrl, encoded)
-        _uiState.update {
-            it.copy(
-                showCreateEmptyError = false,
-                generatedPayload = encoded,
-                generatedLink = link,
-                generatedHasPassword = current.passwordInput.isNotEmpty()
-            )
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    showCreateEmptyError = false,
+                    isGeneratingDrop = true,
+                    relayUploadError = null
+                )
+            }
+
+            try {
+                val mediaItems = if (current.attachedDrafts.isNotEmpty()) {
+                    MediaAttachmentHelper.encodeDraftsToMediaItems(
+                        drafts = current.attachedDrafts,
+                        preset = current.imageQualityPreset
+                    )
+                } else {
+                    emptyList()
+                }
+
+                val bundle = VaultNoteBundle(
+                    version = 2,
+                    text = trimmedMessage,
+                    createdAt = System.currentTimeMillis(),
+                    expireHours = current.expireHours,
+                    blurDefault = current.blurDefault,
+                    media = mediaItems
+                )
+
+                // Self-contained .gdrop envelope (password or direct-open mode)
+                val gdropBytes = withContext(Dispatchers.Default) {
+                    SecretNoteCodec.encryptV2Bundle(bundle, password = current.passwordInput, fragmentKey = null)
+                }
+
+                if (mediaItems.isEmpty()) {
+                    // Text-only v2 inline URL fragment (#v2=...)
+                    val fragBody = "v2=${SecretNoteCodec.base64UrlEncode(gdropBytes)}"
+                    val link = SecretNoteCodec.buildV2ShareLink(current.activeBaseUrl, fragBody)
+                    _uiState.update {
+                        it.copy(
+                            isGeneratingDrop = false,
+                            generatedFragmentBody = fragBody,
+                            generatedLink = link,
+                            generatedHasPassword = current.passwordInput.isNotEmpty(),
+                            generatedMediaCount = 0,
+                            generatedGdropBytes = gdropBytes
+                        )
+                    }
+                } else {
+                    // With attached photos -> encrypt and upload ONLY opaque AES-256-GCM ciphertext
+                    val fragmentKey = if (current.passwordInput.isEmpty()) {
+                        SecretNoteCodec.generateRandomKeyToken()
+                    } else {
+                        null
+                    }
+                    val relayEnvelope = withContext(Dispatchers.Default) {
+                        SecretNoteCodec.encryptV2Bundle(
+                            bundle = bundle,
+                            password = current.passwordInput,
+                            fragmentKey = fragmentKey
+                        )
+                    }
+
+                    val uploadResult = EncryptedRelayClient.uploadEncryptedBlob(relayEnvelope)
+                    uploadResult.fold(
+                        onSuccess = { uploaded ->
+                            val fragBody = EncryptedRelayClient.buildRelayFragment(uploaded, fragmentKey)
+                            val link = SecretNoteCodec.buildV2ShareLink(current.activeBaseUrl, fragBody)
+                            _uiState.update {
+                                it.copy(
+                                    isGeneratingDrop = false,
+                                    relayUploadError = null,
+                                    generatedFragmentBody = fragBody,
+                                    generatedLink = link,
+                                    generatedHasPassword = current.passwordInput.isNotEmpty(),
+                                    generatedMediaCount = mediaItems.size,
+                                    generatedGdropBytes = gdropBytes
+                                )
+                            }
+                        },
+                        onFailure = { err ->
+                            // Preserve the encrypted .gdrop bytes so offline .gdrop sharing still works immediately
+                            _uiState.update {
+                                it.copy(
+                                    isGeneratingDrop = false,
+                                    relayUploadError = err.message
+                                        ?: "Relay upload failed. You can share the offline .gdrop file instead.",
+                                    generatedGdropBytes = gdropBytes,
+                                    generatedMediaCount = mediaItems.size,
+                                    generatedHasPassword = current.passwordInput.isNotEmpty()
+                                )
+                            }
+                        }
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isGeneratingDrop = false,
+                        relayUploadError = e.message ?: "Encryption failed."
+                    )
+                }
+            }
+        }
+    }
+
+    fun exportAndShareGdropFile(onIntentReady: (Intent) -> Unit, onError: (String) -> Unit) {
+        val current = _uiState.value
+        val existingBytes = current.generatedGdropBytes
+        if (existingBytes != null) {
+            viewModelScope.launch {
+                MediaAttachmentHelper.createGdropShareIntent(getApplication(), existingBytes).fold(
+                    onSuccess = onIntentReady,
+                    onFailure = { onError(it.message ?: "Failed to prepare .gdrop file") }
+                )
+            }
+            return
+        }
+
+        val trimmedMessage = current.messageInput.trim()
+        if (trimmedMessage.isEmpty() && current.attachedDrafts.isEmpty()) {
+            _uiState.update { it.copy(showCreateEmptyError = true) }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isGeneratingDrop = true, showCreateEmptyError = false) }
+            try {
+                val mediaItems = if (current.attachedDrafts.isNotEmpty()) {
+                    MediaAttachmentHelper.encodeDraftsToMediaItems(
+                        drafts = current.attachedDrafts,
+                        preset = current.imageQualityPreset
+                    )
+                } else {
+                    emptyList()
+                }
+                val bundle = VaultNoteBundle(
+                    version = 2,
+                    text = trimmedMessage,
+                    createdAt = System.currentTimeMillis(),
+                    expireHours = current.expireHours,
+                    blurDefault = current.blurDefault,
+                    media = mediaItems
+                )
+                val gdropBytes = withContext(Dispatchers.Default) {
+                    SecretNoteCodec.encryptV2Bundle(bundle, password = current.passwordInput, fragmentKey = null)
+                }
+                _uiState.update {
+                    it.copy(
+                        isGeneratingDrop = false,
+                        generatedGdropBytes = gdropBytes,
+                        generatedMediaCount = mediaItems.size,
+                        generatedHasPassword = current.passwordInput.isNotEmpty()
+                    )
+                }
+                MediaAttachmentHelper.createGdropShareIntent(getApplication(), gdropBytes).fold(
+                    onSuccess = onIntentReady,
+                    onFailure = { onError(it.message ?: "Failed to share .gdrop file") }
+                )
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isGeneratingDrop = false) }
+                onError(e.message ?: "Encryption failed")
+            }
         }
     }
 
     fun previewGeneratedLink() {
-        val link = _uiState.value.generatedLink ?: return
-        decodeAndOpen(link, switchToOpenTab = true)
+        val current = _uiState.value
+        val link = current.generatedLink
+        if (!link.isNullOrBlank()) {
+            decodeAndOpen(link, switchToOpenTab = true)
+            return
+        }
+        val gdropBytes = current.generatedGdropBytes ?: return
+        openV2EnvelopeBytes(
+            envelopeBytes = gdropBytes,
+            fragmentKey = null,
+            displayInput = "GhostDrop_Preview.gdrop",
+            switchToOpenTab = true
+        )
     }
 
     // --- Open / Decode Tab Actions ---
@@ -384,7 +724,11 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.update {
             it.copy(
                 linkInput = value,
-                openState = if (it.openState is OpenMessageState.InvalidLink) OpenMessageState.Idle else it.openState
+                openState = if (it.openState is OpenMessageState.InvalidLink || it.openState is OpenMessageState.Expired) {
+                    OpenMessageState.Idle
+                } else {
+                    it.openState
+                }
             )
         }
     }
@@ -398,9 +742,38 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
         decodeAndOpen(rawContent, switchToOpenTab = true)
     }
 
+    fun handleIncomingGdropUri(uri: Uri) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    activeTab = SecretNoteTab.OPEN,
+                    showLabsScreen = false,
+                    linkInput = uri.lastPathSegment ?: "Drop.gdrop",
+                    openState = OpenMessageState.LoadingRelay
+                )
+            }
+            val rawBytes = MediaAttachmentHelper.readBytesFromUri(getApplication(), uri)
+            if (rawBytes == null) {
+                _uiState.update { it.copy(openState = OpenMessageState.InvalidLink) }
+                return@launch
+            }
+            val envelopeBytes = EncryptedRelayClient.unwrapEnvelopeBytes(rawBytes)
+            if (!SecretNoteCodec.isV2BinaryEnvelope(envelopeBytes)) {
+                _uiState.update { it.copy(openState = OpenMessageState.InvalidLink) }
+                return@launch
+            }
+            openV2EnvelopeBytes(
+                envelopeBytes = envelopeBytes,
+                fragmentKey = null,
+                displayInput = uri.lastPathSegment ?: "Drop.gdrop",
+                switchToOpenTab = true
+            )
+        }
+    }
+
     private fun decodeAndOpen(rawInput: String, switchToOpenTab: Boolean) {
-        when (val result = SecretNoteCodec.decodeLink(rawInput)) {
-            is DecodeLinkResult.Invalid -> {
+        when (val parsed = SecretNoteCodec.inspectInput(rawInput)) {
+            is ParsedVaultInput.Invalid -> {
                 _uiState.update {
                     it.copy(
                         activeTab = if (switchToOpenTab) SecretNoteTab.OPEN else it.activeTab,
@@ -410,13 +783,16 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
                     )
                 }
             }
-            is DecodeLinkResult.Success -> {
-                val nextOpenState = if (result.payload.isPasswordProtected) {
-                    OpenMessageState.Locked(payload = result.payload)
+
+            is ParsedVaultInput.V1 -> {
+                val nextOpenState = if (parsed.payload.isPasswordProtected) {
+                    OpenMessageState.Locked(v1Payload = parsed.payload)
                 } else {
                     OpenMessageState.Unlocked(
-                        message = result.payload.message,
-                        wasPasswordProtected = false
+                        message = parsed.payload.message,
+                        wasPasswordProtected = false,
+                        blurDefault = false,
+                        isRevealed = true
                     )
                 }
                 _uiState.update {
@@ -428,6 +804,83 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
                     )
                 }
             }
+
+            is ParsedVaultInput.V2Inline -> {
+                openV2EnvelopeBytes(
+                    envelopeBytes = parsed.envelopeBytes,
+                    fragmentKey = null,
+                    displayInput = rawInput,
+                    switchToOpenTab = switchToOpenTab
+                )
+            }
+
+            is ParsedVaultInput.RelayBlob -> {
+                viewModelScope.launch {
+                    _uiState.update {
+                        it.copy(
+                            activeTab = if (switchToOpenTab) SecretNoteTab.OPEN else it.activeTab,
+                            showLabsScreen = false,
+                            linkInput = rawInput,
+                            openState = OpenMessageState.LoadingRelay
+                        )
+                    }
+                    val blobResult = EncryptedRelayClient.downloadEncryptedBlob(parsed.info)
+                    blobResult.fold(
+                        onSuccess = { envelopeBytes ->
+                            if (!SecretNoteCodec.isV2BinaryEnvelope(envelopeBytes)) {
+                                _uiState.update { it.copy(openState = OpenMessageState.InvalidLink) }
+                            } else {
+                                openV2EnvelopeBytes(
+                                    envelopeBytes = envelopeBytes,
+                                    fragmentKey = parsed.info.fragmentKey,
+                                    displayInput = rawInput,
+                                    switchToOpenTab = switchToOpenTab
+                                )
+                            }
+                        },
+                        onFailure = {
+                            _uiState.update { it.copy(openState = OpenMessageState.InvalidLink) }
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    private fun openV2EnvelopeBytes(
+        envelopeBytes: ByteArray,
+        fragmentKey: String?,
+        displayInput: String,
+        switchToOpenTab: Boolean
+    ) {
+        if (SecretNoteCodec.requiresPasswordPrompt(envelopeBytes)) {
+            _uiState.update {
+                it.copy(
+                    activeTab = if (switchToOpenTab) SecretNoteTab.OPEN else it.activeTab,
+                    showLabsScreen = false,
+                    linkInput = displayInput,
+                    openState = OpenMessageState.Locked(
+                        v2EnvelopeBytes = envelopeBytes,
+                        fragmentKey = fragmentKey
+                    )
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    activeTab = if (switchToOpenTab) SecretNoteTab.OPEN else it.activeTab,
+                    showLabsScreen = false,
+                    linkInput = displayInput,
+                    openState = OpenMessageState.LoadingRelay
+                )
+            }
+            val result = withContext(Dispatchers.Default) {
+                SecretNoteCodec.decryptV2Envelope(envelopeBytes, passwordOrKey = fragmentKey)
+            }
+            applyV2DecryptResult(result, envelopeBytes, fragmentKey)
         }
     }
 
@@ -446,24 +899,97 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
     fun attemptUnlock() {
         val current = _uiState.value
         val locked = current.openState as? OpenMessageState.Locked ?: return
-        when (val result = SecretNoteCodec.unlock(locked.payload, locked.passwordInput)) {
-            is UnlockResult.Unlocked -> {
+
+        locked.v1Payload?.let { v1 ->
+            when (val result = SecretNoteCodec.unlock(v1, locked.passwordInput)) {
+                is UnlockResult.Unlocked -> {
+                    _uiState.update {
+                        it.copy(
+                            openState = OpenMessageState.Unlocked(
+                                message = result.plaintext,
+                                wasPasswordProtected = true,
+                                blurDefault = false,
+                                isRevealed = true
+                            )
+                        )
+                    }
+                }
+                is UnlockResult.WrongPassword -> {
+                    _uiState.update {
+                        it.copy(openState = locked.copy(showWrongPasswordError = true))
+                    }
+                }
+            }
+            return
+        }
+
+        val v2Bytes = locked.v2EnvelopeBytes ?: return
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.Default) {
+                SecretNoteCodec.decryptV2Envelope(v2Bytes, passwordOrKey = locked.passwordInput)
+            }
+            applyV2DecryptResult(result, v2Bytes, locked.fragmentKey)
+        }
+    }
+
+    private suspend fun applyV2DecryptResult(
+        result: DecryptV2Result,
+        envelopeBytes: ByteArray,
+        fragmentKey: String?
+    ) {
+        when (result) {
+            is DecryptV2Result.PasswordRequired -> {
                 _uiState.update {
                     it.copy(
-                        openState = OpenMessageState.Unlocked(
-                            message = result.plaintext,
-                            wasPasswordProtected = true
+                        openState = OpenMessageState.Locked(
+                            v2EnvelopeBytes = envelopeBytes,
+                            fragmentKey = fragmentKey
                         )
                     )
                 }
             }
-            is UnlockResult.WrongPassword -> {
-                _uiState.update {
-                    it.copy(
-                        openState = locked.copy(showWrongPasswordError = true)
+            is DecryptV2Result.WrongPassword -> {
+                _uiState.update { current ->
+                    val locked = current.openState as? OpenMessageState.Locked
+                    current.copy(
+                        openState = locked?.copy(showWrongPasswordError = true)
+                            ?: OpenMessageState.Locked(
+                                v2EnvelopeBytes = envelopeBytes,
+                                fragmentKey = fragmentKey,
+                                showWrongPasswordError = true
+                            )
                     )
                 }
             }
+            is DecryptV2Result.Expired -> {
+                _uiState.update { it.copy(openState = OpenMessageState.Expired) }
+            }
+            is DecryptV2Result.InvalidFormat -> {
+                _uiState.update { it.copy(openState = OpenMessageState.InvalidLink) }
+            }
+            is DecryptV2Result.Success -> {
+                val decodedMedia = MediaAttachmentHelper.decodeMediaItemsInMemory(result.bundle.media)
+                _uiState.update {
+                    it.copy(
+                        openState = OpenMessageState.Unlocked(
+                            message = result.bundle.text,
+                            wasPasswordProtected = result.wasPasswordProtected,
+                            mediaItems = decodedMedia,
+                            createdAtMs = result.bundle.createdAt,
+                            expireHours = result.bundle.expireHours,
+                            blurDefault = result.bundle.blurDefault,
+                            isRevealed = !result.bundle.blurDefault
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun toggleMediaReveal() {
+        _uiState.update { current ->
+            val unlocked = current.openState as? OpenMessageState.Unlocked ?: return@update current
+            current.copy(openState = unlocked.copy(isRevealed = !unlocked.isRevealed))
         }
     }
 
@@ -482,9 +1008,16 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
                 activeTab = SecretNoteTab.CREATE,
                 messageInput = "",
                 passwordInput = "",
-                generatedPayload = null,
+                attachedDrafts = emptyList(),
+                isProcessingPhotos = false,
+                showCreateEmptyError = false,
+                isGeneratingDrop = false,
+                relayUploadError = null,
+                generatedFragmentBody = null,
                 generatedLink = null,
                 generatedHasPassword = false,
+                generatedMediaCount = 0,
+                generatedGdropBytes = null,
                 linkInput = "",
                 openState = OpenMessageState.Idle
             )
@@ -527,6 +1060,6 @@ class SecretNoteViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     companion object {
-        private const val UPDATE_RESUME_COOLDOWN_MS = 30L * 60L * 1000L // 30 minutes
+        private const val UPDATE_RESUME_COOLDOWN_MS = 30L * 60L * 1000L
     }
 }

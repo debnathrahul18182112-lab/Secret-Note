@@ -357,8 +357,14 @@ private fun SecretNoteMainContent(
                     uiState = uiState,
                     onMessageChange = viewModel::updateMessageInput,
                     onPasswordChange = viewModel::updatePasswordInput,
+                    onAddPhotos = viewModel::addPickedImages,
+                    onRemovePhoto = viewModel::removeAttachedImage,
+                    onQualityPresetChange = viewModel::setQualityPreset,
+                    onBlurDefaultChange = viewModel::setBlurDefault,
+                    onExpireHoursChange = viewModel::setExpireHours,
                     onClearForm = viewModel::clearCreateForm,
                     onGenerateLink = viewModel::generateShareLink,
+                    onShareGdropFile = viewModel::exportAndShareGdropFile,
                     onPreviewLink = viewModel::previewGeneratedLink,
                     onOpenLinkHub = { viewModel.selectTab(SecretNoteTab.LINK_HUB) },
                     onDismissRemoteBanner = viewModel::dismissRemoteBanner
@@ -368,8 +374,10 @@ private fun SecretNoteMainContent(
                     uiState = uiState,
                     onLinkInputChange = viewModel::updateLinkInput,
                     onDecodeClick = viewModel::decodeCurrentInput,
+                    onOpenGdropUri = viewModel::handleIncomingGdropUri,
                     onUnlockPasswordChange = viewModel::updateUnlockPassword,
                     onAttemptUnlock = viewModel::attemptUnlock,
+                    onToggleMediaReveal = viewModel::toggleMediaReveal,
                     onResetOpen = viewModel::resetOpenView,
                     onWriteNewMessage = viewModel::writeNewMessageFromReader
                 )
@@ -382,6 +390,7 @@ private fun SecretNoteMainContent(
                 SecretNoteTab.LINK_HUB -> LinkHubScreen(
                     uiState = uiState,
                     onSelectTheme = viewModel::selectTheme,
+                    onToggleScreenPrivacy = viewModel::setScreenPrivacyEnabled,
                     onModeChange = viewModel::updateDraftMode,
                     onAppLinkUrlChange = viewModel::updateDraftAppLinkUrl,
                     onGithubUserChange = viewModel::updateDraftGithubUser,

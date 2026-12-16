@@ -145,7 +145,7 @@ fun WebAppScreen(
                                 object {
                                     @JavascriptInterface
                                     fun copyText(text: String) {
-                                        copyToClipboard(ctx, "SecretNote", text)
+                                        copyToClipboard(ctx, "GhostDrop", text)
                                     }
 
                                     @JavascriptInterface
@@ -163,7 +163,7 @@ fun WebAppScreen(
                                         .replace("\\", "\\\\")
                                         .replace("'", "\\'")
                                     view?.evaluateJavascript(
-                                        "window.SECRETNOTE_BASE_URL = '$safeBase';",
+                                        "window.GHOSTDROP_BASE_URL = '$safeBase'; window.SECRETNOTE_BASE_URL = '$safeBase';",
                                         null
                                     )
                                 }

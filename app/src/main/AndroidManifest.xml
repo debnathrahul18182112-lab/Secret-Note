@@ -46,12 +46,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Custom Deep Link: secretnote://open#<encoded_payload> -->
+            <!-- Custom Deep Link: ghostdrop://open#... & secretnote://open#... -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="ghostdrop" />
                 <data android:scheme="secretnote" />
+                <data android:scheme="vaultnote" />
             </intent-filter>
 
             <!-- Primary GitHub Pages Web Link Deep Link (eclipse-lab-dev) -->
@@ -76,11 +78,54 @@
                     android:pathPrefix="/Secret-Note" />
             </intent-filter>
 
-            <!-- Receive shared secret links directly from WhatsApp / browsers / messaging apps -->
+            <!-- Open encrypted .gdrop (and legacy .vnote) files from Files, WhatsApp, Telegram, or Downloads -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="content"
+                    android:host="*"
+                    android:mimeType="*/*"
+                    android:pathPattern=".*\\.gdrop" />
+                <data
+                    android:scheme="content"
+                    android:host="*"
+                    android:mimeType="*/*"
+                    android:pathPattern=".*\\..*\\.gdrop" />
+                <data
+                    android:scheme="content"
+                    android:host="*"
+                    android:mimeType="*/*"
+                    android:pathPattern=".*\\..*\\..*\\.gdrop" />
+                <data
+                    android:scheme="file"
+                    android:host="*"
+                    android:mimeType="*/*"
+                    android:pathPattern=".*\\.gdrop" />
+                <data
+                    android:scheme="file"
+                    android:host="*"
+                    android:mimeType="*/*"
+                    android:pathPattern=".*\\..*\\.gdrop" />
+                <data
+                    android:scheme="content"
+                    android:host="*"
+                    android:mimeType="*/*"
+                    android:pathPattern=".*\\.vnote" />
+                <data
+                    android:scheme="file"
+                    android:host="*"
+                    android:mimeType="*/*"
+                    android:pathPattern=".*\\.vnote" />
+            </intent-filter>
+
+            <!-- Receive shared secret links or .gdrop files directly from WhatsApp / Telegram / browsers -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
     </application>
