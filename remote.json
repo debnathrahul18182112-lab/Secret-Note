@@ -1,7 +1,9 @@
 {
   "latestVersion": "2.0",
-  "latestVersionCode": 10,
-  "releaseNotes": "• Rebranded to GhostDrop with Zero-Knowledge AES-256-GCM encryption\n• Encrypted multi-photo drops with EXIF stripping & Blur-to-Reveal Privacy Shield\n• Offline .gdrop file sharing & encrypted relay short links\n• Screen Privacy (FLAG_SECURE) screenshot protection",
+  "latestVersionCode": 11,
+  "versionName": "2.0",
+  "versionCode": 11,
+  "releaseNotes": "• Rebranded to GhostDrop with Zero-Knowledge AES-256-GCM encryption\n• Attach up to 4 photos (EXIF/GPS stripped, 1080px WebP or 1600px)\n• Encrypted short links & 100% offline .gdrop file sharing\n• Blur-to-Reveal privacy shield, pinch-to-zoom viewer & FLAG_SECURE",
   "apkUrl": "https://github.com/eclipse-lab-dev/Secret-Note/releases/latest/download/SecretNote-latest.apk",
   "downloadUrl": "https://github.com/eclipse-lab-dev/Secret-Note/releases/latest/download/SecretNote-latest.apk"
 }
